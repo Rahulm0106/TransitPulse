@@ -1,10 +1,17 @@
 """Telemetry ingestion DAG.
 
-sense_new_files -> run_glue_job -> validate_row_counts -> trigger_dbt_run (stub) -> check_quarantine_rate
+sense_new_files -> run_glue_job -> validate_row_counts -> load_to_warehouse
+    -> trigger_dbt_run (stub) -> check_quarantine_rate
 
 Manually triggered for now (schedule=None) so gate-testing behavior stays
 predictable; a real deployment would run this on an interval (e.g. every
 5 minutes) or via an S3-event-driven trigger — see docs/aws_glue_notes.md.
+
+load_to_warehouse only loads this run's newly-written bronze files (from
+run_glue_job's summary), not the whole bronze/ directory — the warehouse
+loader's own UPSERT keeps that idempotent regardless, but scoping to new
+files avoids redundant work on every run. See
+ingestion/load_to_warehouse.py.
 
 trigger_dbt_run is a stub until Phase 4 wires a real `dbt build` task in
 its place. Note the quality gate (check_quarantine_rate) currently runs
@@ -30,6 +37,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from ingestion.glue_job import process_batch  # noqa: E402
+from ingestion.load_to_warehouse import load as load_warehouse  # noqa: E402
 from ingestion.state import find_new_files  # noqa: E402
 
 RAW_DIR = os.path.join(PROJECT_ROOT, "raw")
@@ -119,10 +127,19 @@ def telemetry_ingestion_dag():
         return summary
 
     @task
+    def load_to_warehouse(summary: dict) -> dict:
+        result = load_warehouse(bronze_files=summary["bronze_files"])
+        logger.info("Warehouse load: %s", result)
+        summary = dict(summary)
+        summary["warehouse_load"] = result
+        return summary
+
+    @task
     def trigger_dbt_run(summary: dict) -> dict:
         # Stub — Phase 4 replaces this with a real `dbt build` trigger
         # (BashOperator, or DbtCloudRunJobOperator for dbt Cloud).
-        logger.info("[stub] would trigger `dbt build` now that bronze has %d new clean rows", summary["rows_clean"])
+        rows_loaded = summary["warehouse_load"]["rows_upserted"]
+        logger.info("[stub] would trigger `dbt build` now that raw.raw_vehicle_events has %d new/updated rows", rows_loaded)
         return summary
 
     @task
@@ -145,7 +162,8 @@ def telemetry_ingestion_dag():
     files = sense_new_files()
     glue_summary = run_glue_job(files)
     validated_summary = validate_row_counts(glue_summary)
-    dbt_summary = trigger_dbt_run(validated_summary)
+    loaded_summary = load_to_warehouse(validated_summary)
+    dbt_summary = trigger_dbt_run(loaded_summary)
     check_quarantine_rate(dbt_summary)
 
 
