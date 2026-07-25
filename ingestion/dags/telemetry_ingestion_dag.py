@@ -1,7 +1,8 @@
 """Telemetry ingestion DAG.
 
 sense_new_files -> run_glue_job -> validate_row_counts -> load_to_warehouse
-    -> run_dbt_build -> check_quarantine_rate
+    -> run_dbt_build -> run_ge_checkpoint -> generate_quality_report
+    -> check_quarantine_rate
 
 Manually triggered for now (schedule=None) so gate-testing behavior stays
 predictable; a real deployment would run this on an interval (e.g. every
@@ -13,23 +14,33 @@ loader's own UPSERT keeps that idempotent regardless, but scoping to new
 files avoids redundant work on every run. See
 ingestion/load_to_warehouse.py.
 
-run_dbt_build shells out to `dbt build` in a dedicated virtualenv
-(DBT_VENV_DIR, on a persistent named volume) rather than installing
-dbt-postgres into this Airflow container's own environment. That's a
-deliberate isolation choice, not incidental: Airflow 2.9.3 pins
+run_dbt_build and run_ge_checkpoint both shell out to their tool in a
+dedicated virtualenv (DBT_VENV_DIR / GE_VENV_DIR, bind-mounted host
+directories under docker/) rather than installing dbt-postgres or
+great-expectations into this Airflow container's own environment. That's
+a deliberate isolation choice, not incidental: Airflow 2.9.3 pins
 SQLAlchemy to the 1.4.x line, and sharing one environment with dbt/GE (as
 documented in requirements.txt since Phase 0) risks a broken Airflow
-install the first time dbt's much larger dependency tree resolves
-differently than Airflow's own constraints file expects. The venv is
+install the first time either tool's much larger dependency tree resolves
+differently than Airflow's own constraints file expects. Each venv is
 created lazily on first use — expect the first run after a fresh
-`docker-compose up` to take ~1-2 minutes longer while dbt-postgres
-installs; every run after that reuses the cached venv.
+`docker-compose up` to take longer while dbt-postgres/great-expectations
+install; every run after that reuses the cached venv.
 
-Note the quality gate (check_quarantine_rate) runs *after* the dbt build,
-matching the order given in the project's Phase 2 spec. Since dbt build
-is now real (not a stub), a bad batch does get transformed before the
+run_ge_checkpoint (quality/run_checkpoint.py) exits non-zero only on a
+CRITICAL-severity expectation failure — see quality/suites.py for which
+checks are critical vs warning. generate_quality_report has
+trigger_rule="all_done" so it always runs and records the current
+quarantine/freshness numbers even when run_ge_checkpoint just failed —
+that's the point: the quality report should show the spike, not skip
+past it.
+
+Note the quarantine-rate gate (check_quarantine_rate) still runs last,
+*after* both dbt build and the GE checkpoint, matching the order given in
+the project's Phase 2 spec. Since dbt build and GE are now both real
+(not stubs), a bad batch does get transformed and validated before the
 quarantine-rate alert fires — worth reconsidering if that ordering ever
-matters in practice (e.g. gating dbt on quality first instead).
+matters in practice (e.g. gating dbt/GE on quarantine rate first instead).
 """
 
 from __future__ import annotations
@@ -52,6 +63,7 @@ if PROJECT_ROOT not in sys.path:
 from ingestion.glue_job import process_batch  # noqa: E402
 from ingestion.load_to_warehouse import load as load_warehouse  # noqa: E402
 from ingestion.state import find_new_files  # noqa: E402
+from quality.quality_report import build_report, write_report  # noqa: E402
 
 RAW_DIR = os.path.join(PROJECT_ROOT, "raw")
 BRONZE_DIR = os.path.join(PROJECT_ROOT, "bronze")
@@ -60,6 +72,8 @@ BOOKMARK_PATH = os.path.join(PROJECT_ROOT, "ingestion", "state", "bookmark.json"
 DBT_PROJECT_DIR = os.path.join(PROJECT_ROOT, "dbt_project")
 DBT_VENV_DIR = os.environ.get("DBT_VENV_DIR", "/opt/airflow/dbt_venv")
 DBT_VERSION_SPEC = "dbt-core==1.9.10 dbt-postgres==1.9.1"
+GE_VENV_DIR = os.environ.get("GE_VENV_DIR", "/opt/airflow/ge_venv")
+GE_VERSION_SPEC = "great-expectations==1.8.1 psycopg2-binary sqlalchemy"
 
 QUARANTINE_RATE_ALERT_THRESHOLD = float(os.environ.get("QUARANTINE_RATE_ALERT_THRESHOLD", "0.05"))
 
@@ -166,6 +180,32 @@ def telemetry_ingestion_dag():
         """,
     )
 
+    run_ge_checkpoint = BashOperator(
+        task_id="run_ge_checkpoint",
+        bash_command=f"""
+            set -e
+            VENV="{GE_VENV_DIR}"
+            if [ ! -x "$VENV/bin/python" ]; then
+                echo "Creating isolated great_expectations virtualenv at $VENV (first run only, ~1-2 min)..."
+                python3 -m venv "$VENV"
+                "$VENV/bin/pip" install --quiet --upgrade pip
+                "$VENV/bin/pip" install --quiet {GE_VERSION_SPEC}
+            fi
+            cd "{PROJECT_ROOT}"
+            "$VENV/bin/python" -m quality.run_checkpoint
+        """,
+    )
+
+    @task(trigger_rule="all_done")
+    def generate_quality_report() -> dict:
+        # all_done: this must run (and record the current numbers) even
+        # when run_ge_checkpoint just failed — that's the point of the
+        # report, not something to skip past.
+        report = build_report()
+        write_report(report)
+        logger.info("Quality report: %s", report)
+        return report
+
     @task
     def check_quarantine_rate(summary: dict) -> None:
         rate = summary["quarantine_rate"]
@@ -187,8 +227,11 @@ def telemetry_ingestion_dag():
     glue_summary = run_glue_job(files)
     validated_summary = validate_row_counts(glue_summary)
     loaded_summary = load_to_warehouse(validated_summary)
+    quality_report = generate_quality_report()
     loaded_summary >> run_dbt_build
-    run_dbt_build >> check_quarantine_rate(loaded_summary)
+    run_dbt_build >> run_ge_checkpoint
+    run_ge_checkpoint >> quality_report
+    quality_report >> check_quarantine_rate(loaded_summary)
 
 
 telemetry_ingestion_dag()

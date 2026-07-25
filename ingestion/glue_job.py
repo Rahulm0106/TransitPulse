@@ -84,7 +84,17 @@ def _coerce_types(record):
 def _validate_record(record, validator):
     errors = list(validator.iter_errors(record))
     if errors:
-        return False, "; ".join(e.message for e in errors)
+        # Prefix each message with its field path (e.g. "latitude: None is
+        # not of type 'number'") rather than jsonschema's bare message —
+        # quality/quality_report.py greps this for lat/lon-specific
+        # failures to compute a "% missing GPS events" metric, which a
+        # generic "None is not of type 'number'" message can't distinguish
+        # from any other null numeric field.
+        formatted = []
+        for e in errors:
+            field = ".".join(str(p) for p in e.path) or "(root)"
+            formatted.append(f"{field}: {e.message}")
+        return False, "; ".join(formatted)
 
     ts = record.get("timestamp")
     try:
