@@ -1,0 +1,91 @@
+# TransitPulse
+
+**Real-Time Mobility Analytics & Anomaly Detection Platform**
+
+TransitPulse is an end-to-end data platform that simulates a city bus fleet's
+GPS/telemetry stream and turns it into a governed analytics product: raw
+events land in a bronze layer, get validated and modeled through dbt, are
+checked continuously with a Great Expectations data-quality framework, and
+are surfaced through both an engineering-facing Grafana ops dashboard and a
+stakeholder-facing Looker Studio business dashboard. A small, honestly
+evaluated ML layer flags anomalous vehicle behavior.
+
+## Architecture
+
+> Diagram placeholder — full Mermaid architecture diagram will be added in
+> `docs/architecture.md` (Phase 10).
+
+```
+Simulator -> raw/ (S3-style landing) -> Glue-style ingestion -> bronze (Parquet)
+          -> Airflow orchestration -> Postgres/BigQuery warehouse -> dbt
+          -> Great Expectations -> Grafana (ops) / Looker Studio (business)
+                                 -> ML anomaly detection
+```
+
+## Tech Stack
+
+| Layer | Tech |
+|---|---|
+| Simulation | Python, Faker |
+| Orchestration | Apache Airflow (LocalExecutor) |
+| Ingestion | AWS Glue (PySpark, simulated locally with Pandas) |
+| Warehouse | Postgres + PostGIS (local), portable to BigQuery/Snowflake |
+| Transformation | dbt |
+| Data quality | Great Expectations |
+| Geospatial | GeoPandas, Shapely, PostGIS |
+| ML | scikit-learn (Isolation Forest, bonus GBM delay model) |
+| Ops dashboard | Grafana |
+| Business dashboard | Looker Studio |
+| Local infra | Docker Compose |
+
+## Project Structure
+
+```
+transitpulse/
+  simulator/     # telemetry data generator
+  ingestion/      # AWS Glue job scripts + Airflow DAGs
+  dbt_project/     # dbt models
+  quality/          # Great Expectations suite
+  geospatial/        # PostGIS/GeoPandas notebooks & scripts
+  ml/                 # Isolation Forest + delay regression (bonus)
+  dashboards/           # Grafana JSON configs, Looker Studio notes
+  docker/                # docker-compose support files (postgres init, etc.)
+  docs/                    # architecture diagram, README assets, case studies
+  tests/
+```
+
+## Running Locally
+
+Requirements: Docker Desktop, Python 3.11+.
+
+```bash
+# 1. Bring up local infra: Postgres+PostGIS, Airflow (LocalExecutor), Grafana
+docker-compose up -d
+
+# 2. Check container health
+docker ps
+
+# 3. (Python work, once later phases add code)
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Service endpoints once running:
+
+| Service | URL | Default credentials |
+|---|---|---|
+| Airflow UI | http://localhost:8080 | admin / admin |
+| Grafana | http://localhost:3000 | admin / admin |
+| Postgres | localhost:5432 | transitpulse / transitpulse (db: `transitpulse`) |
+
+## Status
+
+This project is being built in phases (see
+`TransitPulse_ClaudeCode_ProjectPlan.md`). Currently complete:
+
+- [x] Phase 0 — Repo scaffolding & environment
+
+## Key Results
+
+_To be filled in as later phases land: data quality metrics, ML
+precision/recall, and a sample business insight._

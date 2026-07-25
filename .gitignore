@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.python-version
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# dbt
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+.user.yml
+
+# Airflow
+airflow/logs/
+airflow/airflow.cfg
+airflow/airflow.db
+**/logs/
+*.log
+
+# Great Expectations
+quality/great_expectations/uncommitted/
+
+# Data / landing zones (generated, not source)
+raw/
+bronze/
+quarantine/
+*.parquet
+*.csv
+*.json
+!dashboards/**/*.json
+!ingestion/**/*.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Docker volumes (bind-mounted local state, if any)
+docker/postgres/data/
