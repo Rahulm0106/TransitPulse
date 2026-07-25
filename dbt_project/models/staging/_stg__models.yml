@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: stg_vehicle_events
+    description: >
+      Cleaned, deduped, one-row-per-(bus_id, event_timestamp) view over
+      raw.raw_vehicle_events. Deliberately does not filter out anomalous
+      readings (impossible speed, GPS jumps, etc.) — only structural
+      cleanup happens here; anomaly/quality filtering belongs to Phase 5
+      (Great Expectations) and Phase 7 (ML), not staging.
+    columns:
+      - name: bus_id
+        description: Vehicle identifier, e.g. BUS001.
+        tests:
+          - not_null
+      - name: route_id
+        description: Route identifier, e.g. R01.
+        tests:
+          - not_null
+      - name: latitude
+        description: Degrees latitude at event time.
+        tests:
+          - not_null
+      - name: longitude
+        description: Degrees longitude at event time.
+        tests:
+          - not_null
+      - name: speed_mph
+        description: Reported speed in miles per hour.
+        tests:
+          - not_null
+      - name: heading
+        description: Degrees, 0-360, direction of travel.
+        tests:
+          - not_null
+      - name: event_timestamp
+        description: Event timestamp, renamed from the source's reserved-word "timestamp" column.
+        tests:
+          - not_null
+      - name: sensor_status
+        description: "One of: ok, degraded, failed."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["ok", "degraded", "failed"]
+      - name: odometer_km
+        description: Cumulative distance traveled by the vehicle, in km.
+        tests:
+          - not_null

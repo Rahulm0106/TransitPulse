@@ -26,6 +26,13 @@ x-airflow-common: &airflow-common
     - .:/opt/airflow/transitpulse
     - airflow_logs:/opt/airflow/logs
     - airflow_plugins:/opt/airflow/plugins
+    # Isolated venv for `dbt build` (see ingestion/dags/telemetry_ingestion_dag.py
+    # for why dbt is never installed into this container's own environment).
+    # A bind mount (not a named volume) deliberately — a fresh named volume
+    # is created root-owned, which the non-root airflow user (see `user:`
+    # below) can't write into; the bind-mounted host dir inherits normal
+    # host-user permissions instead, same as the main project mount.
+    - ./docker/dbt_venv:/opt/airflow/dbt_venv
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     postgres:
