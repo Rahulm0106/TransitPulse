@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      Raw layer loaded by ingestion/load_to_warehouse.py from bronze
+      Parquet (which itself came from ingestion/glue_job.py's schema
+      validation of simulator/ output). One row per vehicle telemetry
+      event; upserted idempotently on (bus_id, timestamp).
+    tables:
+      - name: raw_vehicle_events
+        description: >
+          One row per bus GPS/telemetry event. May contain
+          physically-implausible-but-well-typed anomalies (impossible
+          speed, GPS jumps, stale timestamps, sensor dropout) by design —
+          those are deliberately not filtered upstream, since Phase 7's ML
+          anomaly detector is meant to catch them here, not have them
+          stripped before it sees them.
+        loaded_at_field: loaded_at
+        freshness:
+          warn_after: { count: 10, period: minute }
+          error_after: { count: 30, period: minute }
+        columns:
+          - name: bus_id
+            description: Vehicle identifier, e.g. BUS001.
+          - name: route_id
+            description: Route identifier, e.g. R01.
+          - name: latitude
+            description: Degrees latitude at event time.
+          - name: longitude
+            description: Degrees longitude at event time.
+          - name: speed_mph
+            description: Reported speed in miles per hour.
+          - name: heading
+            description: Degrees, 0-360, direction of travel.
+          - name: timestamp
+            description: Event timestamp as reported by the vehicle (may be stale/out-of-order — see simulator anomaly injection).
+          - name: sensor_status
+            description: "One of: ok, degraded, failed."
+          - name: odometer_km
+            description: Cumulative distance traveled by the vehicle, in km.
+          - name: source_file
+            description: Bronze Parquet file this row was loaded from, for lineage/debugging.
+          - name: loaded_at
+            description: Timestamp this row was upserted into the warehouse (used for freshness checks).

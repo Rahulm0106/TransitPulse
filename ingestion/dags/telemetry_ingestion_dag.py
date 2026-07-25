@@ -1,7 +1,7 @@
 """Telemetry ingestion DAG.
 
 sense_new_files -> run_glue_job -> validate_row_counts -> load_to_warehouse
-    -> trigger_dbt_run (stub) -> check_quarantine_rate
+    -> run_dbt_build -> check_quarantine_rate
 
 Manually triggered for now (schedule=None) so gate-testing behavior stays
 predictable; a real deployment would run this on an interval (e.g. every
@@ -13,11 +13,23 @@ loader's own UPSERT keeps that idempotent regardless, but scoping to new
 files avoids redundant work on every run. See
 ingestion/load_to_warehouse.py.
 
-trigger_dbt_run is a stub until Phase 4 wires a real `dbt build` task in
-its place. Note the quality gate (check_quarantine_rate) currently runs
-*after* the stub, matching the order given in the project's Phase 2 spec;
-once Phase 4 makes the dbt trigger real, consider moving the quality gate
-before it, so a bad batch doesn't get transformed.
+run_dbt_build shells out to `dbt build` in a dedicated virtualenv
+(DBT_VENV_DIR, on a persistent named volume) rather than installing
+dbt-postgres into this Airflow container's own environment. That's a
+deliberate isolation choice, not incidental: Airflow 2.9.3 pins
+SQLAlchemy to the 1.4.x line, and sharing one environment with dbt/GE (as
+documented in requirements.txt since Phase 0) risks a broken Airflow
+install the first time dbt's much larger dependency tree resolves
+differently than Airflow's own constraints file expects. The venv is
+created lazily on first use — expect the first run after a fresh
+`docker-compose up` to take ~1-2 minutes longer while dbt-postgres
+installs; every run after that reuses the cached venv.
+
+Note the quality gate (check_quarantine_rate) runs *after* the dbt build,
+matching the order given in the project's Phase 2 spec. Since dbt build
+is now real (not a stub), a bad batch does get transformed before the
+quarantine-rate alert fires — worth reconsidering if that ordering ever
+matters in practice (e.g. gating dbt on quality first instead).
 """
 
 from __future__ import annotations
@@ -31,6 +43,7 @@ from datetime import datetime, timedelta
 
 from airflow.decorators import dag, task
 from airflow.exceptions import AirflowException, AirflowSkipException
+from airflow.operators.bash import BashOperator
 
 PROJECT_ROOT = os.environ.get("TRANSITPULSE_PROJECT_ROOT", "/opt/airflow/transitpulse")
 if PROJECT_ROOT not in sys.path:
@@ -44,6 +57,9 @@ RAW_DIR = os.path.join(PROJECT_ROOT, "raw")
 BRONZE_DIR = os.path.join(PROJECT_ROOT, "bronze")
 QUARANTINE_DIR = os.path.join(PROJECT_ROOT, "quarantine")
 BOOKMARK_PATH = os.path.join(PROJECT_ROOT, "ingestion", "state", "bookmark.json")
+DBT_PROJECT_DIR = os.path.join(PROJECT_ROOT, "dbt_project")
+DBT_VENV_DIR = os.environ.get("DBT_VENV_DIR", "/opt/airflow/dbt_venv")
+DBT_VERSION_SPEC = "dbt-core==1.9.10 dbt-postgres==1.9.1"
 
 QUARANTINE_RATE_ALERT_THRESHOLD = float(os.environ.get("QUARANTINE_RATE_ALERT_THRESHOLD", "0.05"))
 
@@ -134,13 +150,21 @@ def telemetry_ingestion_dag():
         summary["warehouse_load"] = result
         return summary
 
-    @task
-    def trigger_dbt_run(summary: dict) -> dict:
-        # Stub — Phase 4 replaces this with a real `dbt build` trigger
-        # (BashOperator, or DbtCloudRunJobOperator for dbt Cloud).
-        rows_loaded = summary["warehouse_load"]["rows_upserted"]
-        logger.info("[stub] would trigger `dbt build` now that raw.raw_vehicle_events has %d new/updated rows", rows_loaded)
-        return summary
+    run_dbt_build = BashOperator(
+        task_id="run_dbt_build",
+        bash_command=f"""
+            set -e
+            VENV="{DBT_VENV_DIR}"
+            if [ ! -x "$VENV/bin/dbt" ]; then
+                echo "Creating isolated dbt virtualenv at $VENV (first run only, ~1-2 min)..."
+                python3 -m venv "$VENV"
+                "$VENV/bin/pip" install --quiet --upgrade pip
+                "$VENV/bin/pip" install --quiet {DBT_VERSION_SPEC}
+            fi
+            export DBT_PROFILES_DIR="{DBT_PROJECT_DIR}"
+            "$VENV/bin/dbt" build --project-dir "{DBT_PROJECT_DIR}"
+        """,
+    )
 
     @task
     def check_quarantine_rate(summary: dict) -> None:
@@ -163,8 +187,8 @@ def telemetry_ingestion_dag():
     glue_summary = run_glue_job(files)
     validated_summary = validate_row_counts(glue_summary)
     loaded_summary = load_to_warehouse(validated_summary)
-    dbt_summary = trigger_dbt_run(loaded_summary)
-    check_quarantine_rate(dbt_summary)
+    loaded_summary >> run_dbt_build
+    run_dbt_build >> check_quarantine_rate(loaded_summary)
 
 
 telemetry_ingestion_dag()

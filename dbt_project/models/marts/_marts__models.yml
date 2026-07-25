@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: dim_routes
+    description: One row per route, derived from observed events (no separate GTFS reference table exists in this project).
+    columns:
+      - name: route_id
+        description: Route identifier, e.g. R01. Grain of this table.
+        tests:
+          - not_null
+          - unique
+      - name: total_event_count
+        description: Lifetime telemetry event count for this route.
+        tests:
+          - not_null
+
+  - name: dim_vehicles
+    description: One row per bus — current-state snapshot plus lifetime activity dates.
+    columns:
+      - name: bus_id
+        description: Vehicle identifier, e.g. BUS001. Grain of this table.
+        tests:
+          - not_null
+          - unique
+      - name: route_id
+        description: The route this bus is currently assigned to.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_routes')
+              field: route_id
+      - name: latest_sensor_status
+        description: "Sensor status as of the most recent event: ok, degraded, or failed."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["ok", "degraded", "failed"]
+
+  - name: fact_route_performance
+    description: >
+      One row per (route_id, event_date): avg speed, event count, and a
+      delay_estimate_mph proxy (see model SQL comment — there's no GTFS
+      schedule data, so this is congestion-relative-to-that-route's-own-
+      best-day, not a real schedule-adherence delay).
+    columns:
+      - name: route_id
+        description: Route identifier, e.g. R01.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_routes')
+              field: route_id
+      - name: event_date
+        description: Calendar date (UTC) this row summarizes.
+        tests:
+          - not_null
+      - name: avg_speed_mph
+        description: Mean reported speed across all events on this route/date.
+        tests:
+          - not_null
+      - name: delay_estimate_mph
+        description: "Proxy delay metric: shortfall from this route's own best-observed average speed. Not a schedule-adherence metric."
+        tests:
+          - not_null
+
+  - name: fact_vehicle_health
+    description: One row per bus, aggregated across its full history — sensor failure rate, estimated downtime, and last-seen timestamp.
+    columns:
+      - name: bus_id
+        description: Vehicle identifier, e.g. BUS001. Grain of this table.
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('dim_vehicles')
+              field: bus_id
+      - name: route_id
+        description: The route this bus is most recently associated with.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_routes')
+              field: route_id
+      - name: sensor_failure_rate
+        description: "Fraction of this bus's lifetime events with sensor_status = 'failed' (0-1)."
+        tests:
+          - not_null
+      - name: total_estimated_downtime_minutes
+        description: "Heuristic downtime estimate, summed across history — see int_sensor_health_events for the underlying assumption."
+        tests:
+          - not_null

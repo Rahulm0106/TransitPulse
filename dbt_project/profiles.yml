@@ -1,0 +1,17 @@
+# Reuses the same WAREHOUSE_* env vars as ingestion/load_to_warehouse.py
+# (see docker-compose.yml) so this project never needs its own separate
+# connection config. Defaults match the host-mapped Postgres port (5434)
+# for running dbt directly from the host; the Airflow container overrides
+# these to the internal docker network address (postgres:5432).
+transitpulse:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('WAREHOUSE_HOST', 'localhost') }}"
+      port: "{{ env_var('WAREHOUSE_PORT', '5434') | as_number }}"
+      user: "{{ env_var('WAREHOUSE_USER', 'transitpulse') }}"
+      password: "{{ env_var('WAREHOUSE_PASSWORD', 'transitpulse') }}"
+      dbname: "{{ env_var('WAREHOUSE_DB', 'transitpulse') }}"
+      schema: analytics
+      threads: 4

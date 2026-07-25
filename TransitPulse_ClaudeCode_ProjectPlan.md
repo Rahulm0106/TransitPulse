@@ -260,14 +260,50 @@ Set up dbt_project/ against the Postgres warehouse. Build:
 ```
 
 **ToDo tasks:**
-- [ ] Staging/intermediate/mart layering complete and documented
-- [ ] dbt tests pass on all models
-- [ ] `schema.yml` descriptions written for every model/column (this becomes your dbt docs site — a real interview artifact)
-- [ ] Airflow DAG triggers real dbt run
-- [ ] `dbt docs generate` succeeds and site is browsable
+- [x] Staging/intermediate/mart layering complete and documented
+- [x] dbt tests pass on all models
+- [x] `schema.yml` descriptions written for every model/column (this becomes your dbt docs site — a real interview artifact)
+- [x] Airflow DAG triggers real dbt run
+- [x] `dbt docs generate` succeeds and site is browsable
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ✅ PASSED (2026-07-25)
 Run `dbt build` and confirm all models + tests pass with zero failures. Open the dbt docs site locally and browse the lineage graph — confirm it tells a clear, correct story from raw → staging → marts. This lineage graph is something you should be ready to screen-share in an interview.
+
+> Verified: `dbt build` → 7 models (1 staging view, 2 intermediate views,
+> 4 mart tables) + 45 tests, **PASS=52 WARN=0 ERROR=0 SKIP=0**. Ran twice:
+> once via a host-side dbt venv while iterating, once for real through the
+> Airflow DAG's new `run_dbt_build` task against live pipeline data.
+> `dbt docs generate --static` produced a self-contained HTML site;
+> manifest.json's dependency graph confirmed correct lineage:
+> `raw_vehicle_events -> stg_vehicle_events -> {int_route_speed_summary,
+> int_sensor_health_events, dim_routes, dim_vehicles} ->
+> {fact_route_performance, fact_vehicle_health}`. Sent the static site to
+> the user directly so they could browse it themselves rather than take
+> my word for it.
+>
+> **A real bug was caught during this verification, not a formality**:
+> `fact_route_performance`'s original delay-estimate formula used
+> `MAX(speed_mph)` as a route's "free flow" baseline, but staging
+> deliberately leaves `impossible_speed` anomalies (90-250 mph) unfiltered
+> for Phase 7's ML detector — so a single anomalous reading was dominating
+> the baseline and inflating that route's delay score to a nonsensical
+> 87%. Fixed by capping the baseline input at 65 mph (above the
+> simulator's real 45 mph ceiling, below the 90 mph anomaly floor) before
+> taking the max — `max_speed_mph` itself still reports the true
+> unfiltered value. Documented inline in `fact_route_performance.sql`.
+>
+> Replacing the Phase 2 stub with a real `dbt build` required isolating
+> dbt in its own virtualenv rather than installing it into the Airflow
+> container's environment — consistent with the Phase 0 decision that
+> Airflow's pinned SQLAlchemy 1.4.x can't safely share an environment with
+> dbt's much larger dependency tree. Hit one infra bug getting this
+> working: a fresh Docker named volume for the venv was root-owned, which
+> the non-root airflow user couldn't write into (`Permission denied:
+> .../include`) — switched to a bind-mounted host directory
+> (`docker/dbt_venv/`) instead, which inherits normal host permissions.
+> Confirmed the venv is cached correctly: first run built it in ~90s,
+> a second run with fresh data reused it and finished `run_dbt_build` in
+> ~4.5s.
 
 ---
 

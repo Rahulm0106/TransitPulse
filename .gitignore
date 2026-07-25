@@ -4,10 +4,10 @@ __pycache__/
 *.egg-info/
 .eggs/
 .venv/
+.venv*/
 venv/
 env/
 .python-version
-.venv_check*/
 
 # Environment / secrets
 .env
@@ -52,3 +52,4 @@ ingestion/state/
 
 # Docker volumes (bind-mounted local state, if any)
 docker/postgres/data/
+docker/dbt_venv/

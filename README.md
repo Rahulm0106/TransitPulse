@@ -97,6 +97,7 @@ This project is being built in phases (see
 - [x] Phase 1 — Telemetry simulator (see `docs/simulator.md`)
 - [x] Phase 2 — Ingestion layer: Glue-style validation + Airflow DAG (see `docs/aws_glue_notes.md`)
 - [x] Phase 3 — Warehouse loading: idempotent upsert into `raw.raw_vehicle_events` (see `docs/warehouse_portability.md`)
+- [x] Phase 4 — dbt: staging → intermediate → marts, 45 tests, real `dbt build` wired into the DAG
 
 ## Key Results
 

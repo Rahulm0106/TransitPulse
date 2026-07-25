@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: int_route_speed_summary
+    description: One row per (route_id, event_date) with that day's speed distribution and active vehicle count. Feeds fact_route_performance.
+    columns:
+      - name: route_id
+        description: Route identifier, e.g. R01.
+        tests:
+          - not_null
+      - name: event_date
+        description: Calendar date (UTC) the events occurred on.
+        tests:
+          - not_null
+      - name: event_count
+        description: Number of telemetry events for this route on this date.
+        tests:
+          - not_null
+      - name: active_bus_count
+        description: Distinct buses observed on this route on this date.
+        tests:
+          - not_null
+      - name: avg_speed_mph
+        description: Mean reported speed across all events.
+        tests:
+          - not_null
+
+  - name: int_sensor_health_events
+    description: One row per (bus_id, event_date) with sensor status counts and estimated downtime for that day. Feeds fact_vehicle_health.
+    columns:
+      - name: bus_id
+        description: Vehicle identifier, e.g. BUS001.
+        tests:
+          - not_null
+      - name: route_id
+        description: Route this bus was assigned to on this date.
+        tests:
+          - not_null
+      - name: event_date
+        description: Calendar date (UTC) the events occurred on.
+        tests:
+          - not_null
+      - name: event_count
+        description: Number of telemetry events for this bus on this date.
+        tests:
+          - not_null
+      - name: failed_count
+        description: Number of events with sensor_status = 'failed' on this date.
+        tests:
+          - not_null
+      - name: estimated_downtime_minutes
+        description: "Heuristic downtime estimate — see model SQL comment for the assumption behind this."
+        tests:
+          - not_null
