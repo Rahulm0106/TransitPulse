@@ -70,6 +70,13 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+> `requirements.txt` deliberately excludes `apache-airflow`: Airflow 2.x
+> pins SQLAlchemy to 1.4.x, which conflicts with dbt/Great Expectations'
+> SQLAlchemy 2.x requirement, so the two can't share a virtualenv. Airflow
+> runs in its own container (see `docker-compose.yml`); DAG source lives in
+> `ingestion/dags/` and is bind-mounted in. See the comment at the top of
+> `requirements.txt` if you want the `airflow` CLI locally for DAG authoring.
+
 Service endpoints once running:
 
 | Service | URL | Default credentials |
