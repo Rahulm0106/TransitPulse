@@ -37,14 +37,30 @@ with a sensible .gitignore for Python/dbt/Airflow.
 ```
 
 **ToDo tasks:**
-- [ ] Folder structure created
-- [ ] `docker-compose.yml` brings up Postgres + PostGIS, Airflow, Grafana
-- [ ] `requirements.txt` complete and installable
-- [ ] `.gitignore` excludes venvs, `.env`, dbt `target/`, Airflow logs
-- [ ] README stub committed
+- [x] Folder structure created
+- [x] `docker-compose.yml` brings up Postgres + PostGIS, Airflow, Grafana
+- [x] `requirements.txt` complete and installable
+- [x] `.gitignore` excludes venvs, `.env`, dbt `target/`, Airflow logs
+- [x] README stub committed
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ✅ PASSED (2026-07-24)
 Run `docker-compose up -d` and confirm all three services come up healthy (`docker ps`). Connect to Postgres with a client and confirm the `postgis` extension is enabled (`SELECT postgis_version();`). Do not proceed if any container fails to start — fix here, not later.
+
+> Verified: all 4 containers (postgres, airflow-webserver, airflow-scheduler,
+> grafana) report healthy via `docker ps`. `SELECT postgis_version();` →
+> `3.4 USE_GEOS=1 USE_PROJ=1 USE_STATS=1`. Airflow UI `/health` and Grafana
+> `/api/health` both return 200. `requirements.txt` verified installable via
+> `pip install --dry-run -r requirements.txt` (exit 0, no conflicts).
+>
+> Two issues were found and fixed during verification: (1) host port 5432
+> collided with a pre-existing native PostgreSQL 18 install, so the
+> containerized Postgres now maps to host port **5434**; (2) Postgres 15+
+> no longer grants `CREATE` on the `public` schema to non-owner roles by
+> default, which broke `airflow db migrate` — `docker/postgres/init.sql`
+> now grants that explicitly. Also, `apache-airflow` was removed from
+> `requirements.txt` (Airflow 2.x requires SQLAlchemy 1.4.x, which conflicts
+> with dbt/Great Expectations' SQLAlchemy 2.x requirement) — Airflow runs
+> in its own container instead; see the note in `requirements.txt`.
 
 ---
 

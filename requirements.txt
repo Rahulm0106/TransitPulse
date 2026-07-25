@@ -1,4 +1,13 @@
-pandas>=2.2
+# Note: apache-airflow is intentionally NOT listed here. Airflow 2.x pins
+# SQLAlchemy to the 1.4.x line, which conflicts with dbt/Great Expectations'
+# SQLAlchemy 2.x requirement — the two cannot share one virtualenv. Airflow
+# runs in its own container via docker-compose.yml (see ingestion/dags/ for
+# DAG source, bind-mounted into that container). If you want the `airflow`
+# CLI locally for DAG authoring/linting, create a separate venv and install
+# it with the official constraints file, e.g.:
+#   pip install "apache-airflow==2.9.3" --constraint \
+#     "https://raw.githubusercontent.com/apache/airflow/constraints-2.9.3/constraints-3.9.txt"
+pandas>=2.1
 numpy>=1.26
 sqlalchemy>=2.0
 psycopg2-binary>=2.9
@@ -7,6 +16,5 @@ great-expectations>=0.18
 geopandas>=0.14
 shapely>=2.0
 scikit-learn>=1.4
-apache-airflow>=2.8
 boto3>=1.34
 faker>=24.0
