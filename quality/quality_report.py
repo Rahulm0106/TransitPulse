@@ -1,0 +1,131 @@
+"""Summarizes pipeline health for downstream dashboards (Grafana, Phase 8):
+pipeline freshness, % of events quarantined for missing GPS coordinates,
+and validation failure counts from both the Glue-style job and the latest
+Great Expectations checkpoint run.
+
+"% missing GPS events" is approximated as (quarantined-for-null-lat/lon
+count) / (quarantined count + current raw row count) — a lifetime-ish
+proxy, not a strict per-run rate, since this script has no direct access
+to any single DAG run's exact record counts. Good enough for a health
+trend, not meant as an audited metric.
+
+Writes quality/results/quality_report_latest.json (overwritten each run)
+and appends a row to quality/results/quality_report_history.csv, so a
+history builds up across runs for a real time-series chart in Grafana.
+
+Usage:
+    python -m quality.quality_report
+"""
+
+import csv
+import glob
+import json
+import os
+from datetime import datetime, timezone
+
+from sqlalchemy import create_engine, text
+
+from quality.connection import get_connection_string
+
+# Absolute by default (project root = parent of quality/), not a bare
+# "quarantine" relative path — this script is called as a plain Python
+# function from inside an Airflow @task (see
+# ingestion/dags/telemetry_ingestion_dag.py's generate_quality_report),
+# where the worker process's cwd isn't guaranteed to be the project root.
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUARANTINE_DIR = os.environ.get("QUARANTINE_DIR", os.path.join(_PROJECT_ROOT, "quarantine"))
+CHECKPOINT_RESULT_PATH = os.path.join(os.path.dirname(__file__), "results", "latest_checkpoint_result.json")
+LATEST_JSON_PATH = os.path.join(os.path.dirname(__file__), "results", "quality_report_latest.json")
+HISTORY_CSV_PATH = os.path.join(os.path.dirname(__file__), "results", "quality_report_history.csv")
+
+CSV_FIELDS = [
+    "run_at",
+    "pipeline_freshness_minutes",
+    "raw_row_count",
+    "glue_quarantine_count",
+    "pct_missing_gps_events",
+    "ge_last_run_at",
+    "ge_last_run_success",
+    "ge_validation_failure_count",
+]
+
+
+def _pipeline_freshness_minutes(engine):
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT max(loaded_at), count(*) FROM raw.raw_vehicle_events")).first()
+    last_loaded_at, row_count = row[0], row[1]
+    if last_loaded_at is None:
+        return None, 0
+    now = datetime.now(timezone.utc)
+    freshness_minutes = (now - last_loaded_at).total_seconds() / 60.0
+    return freshness_minutes, row_count
+
+
+def _quarantine_stats(quarantine_dir):
+    total = 0
+    missing_gps = 0
+    for path in glob.glob(os.path.join(quarantine_dir, "*.jsonl")):
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                total += 1
+                record = json.loads(line)
+                detail = (record.get("reason_detail") or "").lower()
+                if detail.startswith("latitude:") or detail.startswith("longitude:"):
+                    missing_gps += 1
+    return total, missing_gps
+
+
+def _latest_checkpoint_result():
+    if not os.path.exists(CHECKPOINT_RESULT_PATH):
+        return None
+    with open(CHECKPOINT_RESULT_PATH) as f:
+        return json.load(f)
+
+
+def build_report():
+    engine = create_engine(get_connection_string())
+    freshness_minutes, raw_row_count = _pipeline_freshness_minutes(engine)
+    quarantine_total, missing_gps_count = _quarantine_stats(QUARANTINE_DIR)
+
+    total_processed = quarantine_total + raw_row_count
+    pct_missing_gps = (missing_gps_count / total_processed * 100) if total_processed else 0.0
+
+    checkpoint_result = _latest_checkpoint_result()
+
+    return {
+        "run_at": datetime.now(timezone.utc).isoformat(),
+        "pipeline_freshness_minutes": round(freshness_minutes, 2) if freshness_minutes is not None else None,
+        "raw_row_count": raw_row_count,
+        "glue_quarantine_count": quarantine_total,
+        "pct_missing_gps_events": round(pct_missing_gps, 3),
+        "ge_last_run_at": checkpoint_result["run_at"] if checkpoint_result else None,
+        "ge_last_run_success": checkpoint_result["success"] if checkpoint_result else None,
+        "ge_validation_failure_count": checkpoint_result["total_failed"] if checkpoint_result else None,
+    }
+
+
+def write_report(report):
+    os.makedirs(os.path.dirname(LATEST_JSON_PATH), exist_ok=True)
+
+    with open(LATEST_JSON_PATH, "w") as f:
+        json.dump(report, f, indent=2, default=str)
+
+    file_exists = os.path.exists(HISTORY_CSV_PATH)
+    with open(HISTORY_CSV_PATH, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(report)
+
+
+def main():
+    report = build_report()
+    write_report(report)
+    print(json.dumps(report, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()

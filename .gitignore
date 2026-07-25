@@ -27,8 +27,8 @@ airflow/airflow.db
 **/logs/
 *.log
 
-# Great Expectations
-quality/great_expectations/uncommitted/
+# Great Expectations (uses an ephemeral context — no persistent GX project dir)
+quality/results/
 
 # Data / landing zones (generated, not source)
 raw/
@@ -53,3 +53,4 @@ ingestion/state/
 # Docker volumes (bind-mounted local state, if any)
 docker/postgres/data/
 docker/dbt_venv/
+docker/ge_venv/

@@ -330,13 +330,28 @@ validation failure count, and writes this as a JSON/CSV that Grafana can read.
 ```
 
 **ToDo tasks:**
-- [ ] Expectation suites cover raw + mart layers
-- [ ] GE checkpoint wired into Airflow DAG with failure alerting
-- [ ] `quality_report.py` produces a freshness/completeness summary feed
-- [ ] At least one deliberate "break the pipeline" test run performed (see gate below)
+- [x] Expectation suites cover raw + mart layers
+- [x] GE checkpoint wired into Airflow DAG with failure alerting
+- [x] `quality_report.py` produces a freshness/completeness summary feed
+- [x] At least one deliberate "break the pipeline" test run performed (see gate below)
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ✅ PASSED (2026-07-25)
 Manually inject a bad batch (e.g., rerun the simulator with `--defect-rate 50%`) and push it through the full pipeline. Confirm Great Expectations catches it, the Airflow DAG reflects the failure/alert, and the quality report shows the spike. This is your "root cause investigation" story for interviews — write down what happened, step by step, in `docs/case_study_data_incident.md` while it's fresh.
+
+> Verified live: `--anomaly-rate 0.30 --defect-rate 0.30` (144 events, 46
+> anomalies, 50 defects) pushed through the real DAG. `run_ge_checkpoint`
+> failed (11/267 rows, 4.12%, had `speed_mph` outside [0,90] —
+> `impossible_speed` anomalies that Glue's schema check correctly lets
+> through, since they're structurally valid, by design, for Phase 7's ML
+> detector to catch). `check_quarantine_rate` failed independently
+> (14.2% quarantined vs 5% threshold). `generate_quality_report` still
+> ran (`trigger_rule=all_done`) and correctly recorded the spike:
+> `ge_last_run_success` flipped true→false, `glue_quarantine_count` 0→38,
+> `pct_missing_gps_events` 0%→3.28%. Both failures independently alerted
+> via the existing `on_failure_callback`. Full root-cause writeup,
+> including a real threshold-calibration bug and a real path-resolution
+> bug caught *while verifying this gate test*, in
+> `docs/case_study_data_incident.md`.
 
 ---
 
