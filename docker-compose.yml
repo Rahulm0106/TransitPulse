@@ -4,11 +4,19 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB_NAME}
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/transitpulse/ingestion/dags
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET_KEY}
     AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+    TRANSITPULSE_PROJECT_ROOT: /opt/airflow/transitpulse
+    PYTHONPATH: /opt/airflow/transitpulse
+    QUARANTINE_RATE_ALERT_THRESHOLD: ${QUARANTINE_RATE_ALERT_THRESHOLD:-0.05}
+    SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    # Local-dev convenience only — not how you'd manage deps in production
+    # (see docs/aws_glue_notes.md). Installs the ingestion job's runtime
+    # deps into the Airflow image on container start.
+    _PIP_ADDITIONAL_REQUIREMENTS: "pandas>=2.1 pyarrow>=14 jsonschema>=4.20"
   volumes:
-    - ./ingestion/dags:/opt/airflow/dags
+    - .:/opt/airflow/transitpulse
     - airflow_logs:/opt/airflow/logs
     - airflow_plugins:/opt/airflow/plugins
   user: "${AIRFLOW_UID:-50000}:0"
