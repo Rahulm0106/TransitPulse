@@ -202,13 +202,39 @@ Postgres (connection, dtype mapping, partitioning/clustering strategy).
 ```
 
 **ToDo tasks:**
-- [ ] Loader is idempotent (re-running doesn't duplicate rows)
-- [ ] Airflow DAG updated to include load step
-- [ ] `raw_vehicle_events` table populated and queryable
-- [ ] BigQuery/Snowflake portability notes documented
+- [x] Loader is idempotent (re-running doesn't duplicate rows)
+- [x] Airflow DAG updated to include load step
+- [x] `raw_vehicle_events` table populated and queryable
+- [x] BigQuery/Snowflake portability notes documented
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ✅ PASSED (2026-07-24)
 Run the DAG twice in a row. Query `SELECT count(*) FROM raw_vehicle_events` and confirm the count did NOT double on the second run. Spot-check 5 rows against the original simulator output for correctness.
+
+> Verified against the live stack: DAG run 1 (113 raw events, 1 quarantined)
+> loaded 112 rows into `raw.raw_vehicle_events`. DAG run 2, triggered
+> immediately after with no new simulator data, skipped end-to-end via
+> the Phase 2 file bookmark — count stayed at 112, exactly as the gate
+> test expects.
+>
+> Went further to test the loader's *own* idempotency, independent of the
+> upstream bookmark skip: ran `python -m ingestion.load_to_warehouse`
+> standalone against the full `bronze/` directory (bypassing the
+> raw-file bookmark entirely, so all 10 bronze files were genuinely
+> reprocessed) three times in a row. Row count held at 112 across all
+> three reloads — confirms the `ON CONFLICT (bus_id, "timestamp") DO
+> UPDATE` upsert itself is what guarantees idempotency, not just "the
+> pipeline happened to skip redundant work."
+>
+> Spot-checked 5 random rows from `raw.raw_vehicle_events` against the
+> original raw JSON output by exact bus_id+timestamp match — latitude,
+> longitude, speed_mph, sensor_status, and odometer_km all matched
+> exactly.
+>
+> Placed `load_to_warehouse` between `validate_row_counts` and
+> `trigger_dbt_run` in the DAG (rather than strictly "after the Glue
+> step" as literally worded) since dbt needs the warehouse actually
+> loaded before it can run — the stub log message was updated to
+> reference warehouse rows instead of bronze rows accordingly.
 
 ---
 

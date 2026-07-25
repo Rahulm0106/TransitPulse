@@ -11,6 +11,13 @@ x-airflow-common: &airflow-common
     PYTHONPATH: /opt/airflow/transitpulse
     QUARANTINE_RATE_ALERT_THRESHOLD: ${QUARANTINE_RATE_ALERT_THRESHOLD:-0.05}
     SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    # Internal docker network address — distinct from the host-mapped
+    # 5434 used when running ingestion scripts directly on the host.
+    WAREHOUSE_HOST: postgres
+    WAREHOUSE_PORT: "5432"
+    WAREHOUSE_DB: ${POSTGRES_DB}
+    WAREHOUSE_USER: ${POSTGRES_USER}
+    WAREHOUSE_PASSWORD: ${POSTGRES_PASSWORD}
     # Local-dev convenience only — not how you'd manage deps in production
     # (see docs/aws_glue_notes.md). Installs the ingestion job's runtime
     # deps into the Airflow image on container start.
