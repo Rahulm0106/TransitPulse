@@ -95,6 +95,7 @@ This project is being built in phases (see
 
 - [x] Phase 0 — Repo scaffolding & environment
 - [x] Phase 1 — Telemetry simulator (see `docs/simulator.md`)
+- [x] Phase 2 — Ingestion layer: Glue-style validation + Airflow DAG (see `docs/aws_glue_notes.md`)
 
 ## Key Results
 

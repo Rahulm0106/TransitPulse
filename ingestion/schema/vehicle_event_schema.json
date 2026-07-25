@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "vehicle_event",
+  "description": "Structural schema for a single raw telemetry event, as emitted by simulator/. This is a schema-on-read gate, not a data-quality gate: it rejects malformed records (missing fields, wrong types, null coordinates), but deliberately allows physically-implausible-but-well-typed values (e.g. speed_mph=130) through to bronze, since those are the ML anomaly detector's job (Phase 7), not this job's.",
+  "type": "object",
+  "required": [
+    "bus_id",
+    "route_id",
+    "latitude",
+    "longitude",
+    "speed_mph",
+    "heading",
+    "timestamp",
+    "sensor_status",
+    "odometer_km"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "bus_id": {
+      "type": "string",
+      "pattern": "^BUS[0-9]{3}$"
+    },
+    "route_id": {
+      "type": "string",
+      "pattern": "^R[0-9]{2}$"
+    },
+    "latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "speed_mph": {
+      "type": "number",
+      "minimum": 0
+    },
+    "heading": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sensor_status": {
+      "type": "string",
+      "enum": ["ok", "degraded", "failed"]
+    },
+    "odometer_km": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}
