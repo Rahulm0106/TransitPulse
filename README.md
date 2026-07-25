@@ -76,7 +76,10 @@ Service endpoints once running:
 |---|---|---|
 | Airflow UI | http://localhost:8080 | admin / admin |
 | Grafana | http://localhost:3000 | admin / admin |
-| Postgres | localhost:5432 | transitpulse / transitpulse (db: `transitpulse`) |
+| Postgres | localhost:5434 | transitpulse / transitpulse (db: `transitpulse`) |
+
+> Postgres is mapped to host port **5434** (not the default 5432) to avoid
+> colliding with a locally installed PostgreSQL service.
 
 ## Status
 
