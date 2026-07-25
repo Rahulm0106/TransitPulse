@@ -7,7 +7,7 @@ __pycache__/
 venv/
 env/
 .python-version
-.venv_check/
+.venv_check*/
 
 # Environment / secrets
 .env
@@ -34,6 +34,7 @@ quality/great_expectations/uncommitted/
 raw/
 bronze/
 quarantine/
+simulator/ground_truth/
 *.parquet
 *.csv
 *.json

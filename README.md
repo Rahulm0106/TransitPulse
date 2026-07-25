@@ -94,6 +94,7 @@ This project is being built in phases (see
 `TransitPulse_ClaudeCode_ProjectPlan.md`). Currently complete:
 
 - [x] Phase 0 — Repo scaffolding & environment
+- [x] Phase 1 — Telemetry simulator (see `docs/simulator.md`)
 
 ## Key Results
 
