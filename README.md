@@ -93,6 +93,7 @@ Service endpoints once running:
 This project is being built in phases. Currently complete:
 
 - [x] Phase 0 — Repo scaffolding & environment
+- [x] Phase 1 — Telemetry simulator (see `docs/simulator.md`)
 
 ## Key Results
 
