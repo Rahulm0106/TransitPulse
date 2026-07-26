@@ -20,3 +20,5 @@ boto3>=1.34
 faker>=24.0
 jsonschema>=4.20
 pyarrow>=14
+matplotlib>=3.8
+geoalchemy2>=0.14

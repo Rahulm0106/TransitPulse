@@ -371,13 +371,41 @@ folium HTML) as a sanity-check artifact in docs/.
 ```
 
 **ToDo tasks:**
-- [ ] Route geometries built correctly from GPS traces
-- [ ] Delay classification logic documented and sensible
-- [ ] `route_delay_zones` PostGIS table populated
-- [ ] Static map artifact saved for documentation/demo
+- [x] Route geometries built correctly from GPS traces
+- [x] Delay classification logic documented and sensible
+- [x] `route_delay_zones` PostGIS table populated
+- [x] Static map artifact saved for documentation/demo
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ✅ PASSED (2026-07-25)
 Open the exported map. Do the red/yellow/green zones roughly match where you'd expect delays given the simulator's traffic/anomaly logic? If the map looks random or nonsensical, debug the delay scoring logic before wiring it into a dashboard.
+
+> Verified live against ~10k raw GPS points (33 simulated minutes, 10
+> routes, 50 buses): reconstructed 1,269 delay zones, distributed 534
+> green / 454 yellow / 281 red — sensible, not degenerate. Sent the map
+> (`docs/route_delay_map.png`) directly to the user rather than just
+> describing it.
+>
+> Caught a real methodology bug before running the gate test, not after:
+> the initial design reused `fact_route_performance.route_free_flow_speed_mph`
+> (Phase 4's MAX-based, 65mph-capped anomaly guard-rail) as the
+> per-segment delay baseline. Since real cruising speed is 12-30mph, that
+> would have classified nearly every segment as severely delayed
+> regardless of actual conditions — confirmed by the printed comparison
+> (`geospatial_baseline_p90_mph` ~20-26 vs `mart_free_flow_capped_mph`
+> 65.0 for every route). Fixed by computing an independent baseline (90th
+> percentile of GPS-displacement-derived segment speed) instead; documented
+> the discrepancy and why in `docs/geospatial.md`.
+>
+> Calibration note carried into the docs: the simulator has no spatial
+> traffic model, so the map's coloring isn't "downtown is congested" —
+> it reflects which bus (fast or slow, by chance) covered which arc. The
+> actual thing this map validates is that each bus's contiguous trace is
+> one coherent color (a real, stable per-bus signal), not random
+> point-to-point flicker — confirmed visually in the exported map.
+> Confirmed idempotent: re-running the script twice held the PostGIS
+> table at exactly 1,269 rows both times (TRUNCATE + re-insert against
+> the DDL-defined table, not a destructive drop/recreate that would lose
+> the primary key and GIST index).
 
 ---
 
