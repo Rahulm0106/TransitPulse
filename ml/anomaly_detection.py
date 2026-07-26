@@ -25,6 +25,16 @@ Isolation Forest is tree-based, so it's naturally invariant to monotonic
 feature scaling — no StandardScaler needed here, unlike distance-based
 methods.
 
+Two modes, chosen automatically based on whether ground truth is found:
+  - Evaluation mode (ground truth present): sweeps contamination, reports
+    precision/recall/F1, writes a full evaluation summary.
+  - Production mode (no ground truth): flags with a fixed contamination
+    prior (DEFAULT_CONTAMINATION) instead of refusing to run — a real
+    deployment never has ground truth to sweep against; it only exists
+    here because this is a synthetic demo. Always writes flagged results
+    to ml.anomaly_flags either way, since that's what Grafana's Fleet
+    Operations dashboard (Phase 8) reads.
+
 See docs/ml_evaluation.md for full methodology, metrics, and honest
 limitations.
 
@@ -58,6 +68,9 @@ FEATURE_COLUMNS = [
     "sensor_status_failed", "sensor_status_changed",
 ]
 CONTAMINATION_SWEEP = [0.01, 0.02, 0.05, 0.10, 0.15]
+# Matches the simulator's own default --anomaly-rate — used only when no
+# ground truth is available to sweep/evaluate against (see main()).
+DEFAULT_CONTAMINATION = 0.02
 
 
 def get_engine():
@@ -180,7 +193,11 @@ def write_to_postgres(engine, df):
     ]
     out = df[cols].copy()
     out["is_flagged"] = out["is_flagged"].astype(bool)
-    out["is_true_anomaly"] = out["is_true_anomaly"].astype(bool)
+    # Nullable boolean dtype, not plain bool: is_true_anomaly is genuinely
+    # None/unknown in production mode (no ground truth available), and
+    # bool(None) silently becoming False would misrepresent "unknown" as
+    # "confirmed not a true anomaly."
+    out["is_true_anomaly"] = out["is_true_anomaly"].astype("boolean")
     with engine.begin() as conn:
         conn.execute(text("TRUNCATE ml.anomaly_flags"))
     out.to_sql("anomaly_flags", engine, schema="ml", if_exists="append", index=False)
@@ -200,11 +217,24 @@ def main():
         return
 
     df = engineer_features(raw_df)
-
     ground_truth_df = load_ground_truth(args.ground_truth_dir)
+
     if ground_truth_df.empty:
-        print(f"No ground truth found under {args.ground_truth_dir} — can't evaluate precision/recall. "
-              f"Keep simulator/ground_truth/ from the run that produced this data.")
+        # Production mode: a real deployment never has ground truth — it
+        # only exists here because this is a synthetic demo. Flag with a
+        # fixed, documented contamination prior (matching the simulator's
+        # own default anomaly rate) instead of refusing to run at all.
+        print(f"No ground truth found under {args.ground_truth_dir} (0 anomalies in this batch, or the "
+              f"ground truth file wasn't kept) — flagging with contamination={DEFAULT_CONTAMINATION} "
+              f"(the simulator's own default anomaly rate) instead of evaluating precision/recall.")
+        df["is_true_anomaly"] = None
+        df["true_anomaly_type"] = None
+        is_flagged, anomaly_score = run_isolation_forest(df, contamination=DEFAULT_CONTAMINATION)
+        df["is_flagged"] = is_flagged
+        df["anomaly_score"] = anomaly_score
+        write_to_postgres(engine, df)
+        print(f"Flagged {int(is_flagged.sum())}/{len(df)} events. Wrote to ml.anomaly_flags. "
+              f"No evaluation summary written (no ground truth).")
         return
 
     df = attach_labels(df, ground_truth_df)

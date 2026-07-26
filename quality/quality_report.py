@@ -9,9 +9,15 @@ proxy, not a strict per-run rate, since this script has no direct access
 to any single DAG run's exact record counts. Good enough for a health
 trend, not meant as an audited metric.
 
-Writes quality/results/quality_report_latest.json (overwritten each run)
-and appends a row to quality/results/quality_report_history.csv, so a
-history builds up across runs for a real time-series chart in Grafana.
+Writes to three places on every run:
+  - quality/results/quality_report_latest.json (overwritten)
+  - quality/results/quality_report_history.csv (appended)
+  - quality.pipeline_health_snapshots in Postgres (appended) — this is
+    what Grafana's "Pipeline Health" dashboard (Phase 8) actually
+    queries. Grafana has no good native way to read a local flat file
+    without an extra plugin and a volume mount into the Grafana
+    container; every other phase's output already lives in Postgres, so
+    this does too, and the JSON/CSV stay for quick CLI inspection.
 
 Usage:
     python -m quality.quality_report
@@ -26,6 +32,8 @@ from datetime import datetime, timezone
 from sqlalchemy import create_engine, text
 
 from quality.connection import get_connection_string
+
+DDL_PATH = os.path.join(os.path.dirname(__file__), "sql", "pipeline_health_snapshots.sql")
 
 # Absolute by default (project root = parent of quality/), not a bare
 # "quarantine" relative path — this script is called as a plain Python
@@ -47,6 +55,7 @@ CSV_FIELDS = [
     "ge_last_run_at",
     "ge_last_run_success",
     "ge_validation_failure_count",
+    "last_successful_dag_run_at",
 ]
 
 
@@ -85,6 +94,30 @@ def _latest_checkpoint_result():
         return json.load(f)
 
 
+def _last_successful_dag_run_at():
+    """Queries Airflow's own metadata database for the last successful
+    telemetry_ingestion run — reuses AIRFLOW__DATABASE__SQL_ALCHEMY_CONN,
+    which is already set in the Airflow container's environment (see
+    docker-compose.yml), rather than duplicating those credentials under
+    a new name. Returns None outside the Airflow container (e.g. host-
+    side CLI runs), where that env var won't be set — a missing "last
+    successful run" field is a reasonable degradation for that context.
+    """
+    conn_str = os.environ.get("AIRFLOW__DATABASE__SQL_ALCHEMY_CONN")
+    if not conn_str:
+        return None
+    try:
+        airflow_engine = create_engine(conn_str)
+        with airflow_engine.connect() as conn:
+            row = conn.execute(text(
+                "SELECT max(end_date) FROM dag_run "
+                "WHERE dag_id = 'telemetry_ingestion' AND state = 'success'"
+            )).first()
+        return row[0] if row else None
+    except Exception:
+        return None
+
+
 def build_report():
     engine = create_engine(get_connection_string())
     freshness_minutes, raw_row_count = _pipeline_freshness_minutes(engine)
@@ -94,6 +127,7 @@ def build_report():
     pct_missing_gps = (missing_gps_count / total_processed * 100) if total_processed else 0.0
 
     checkpoint_result = _latest_checkpoint_result()
+    last_successful_dag_run_at = _last_successful_dag_run_at()
 
     return {
         "run_at": datetime.now(timezone.utc).isoformat(),
@@ -104,6 +138,7 @@ def build_report():
         "ge_last_run_at": checkpoint_result["run_at"] if checkpoint_result else None,
         "ge_last_run_success": checkpoint_result["success"] if checkpoint_result else None,
         "ge_validation_failure_count": checkpoint_result["total_failed"] if checkpoint_result else None,
+        "last_successful_dag_run_at": last_successful_dag_run_at.isoformat() if last_successful_dag_run_at else None,
     }
 
 
@@ -121,9 +156,45 @@ def write_report(report):
         writer.writerow(report)
 
 
+def _ensure_schema(engine):
+    with open(DDL_PATH) as f:
+        ddl = f.read()
+    with engine.begin() as conn:
+        for statement in ddl.split(";"):
+            statement = statement.strip()
+            if statement:
+                conn.execute(text(statement))
+
+
+def write_to_postgres(report):
+    """Appends one row — this table is a history, not a rebuilt snapshot
+    (unlike most of this project's other Postgres outputs), so no
+    TRUNCATE here."""
+    engine = create_engine(get_connection_string())
+    _ensure_schema(engine)
+    with engine.begin() as conn:
+        conn.execute(
+            text("""
+                INSERT INTO quality.pipeline_health_snapshots (
+                    run_at, pipeline_freshness_minutes, raw_row_count,
+                    glue_quarantine_count, pct_missing_gps_events,
+                    ge_last_run_at, ge_last_run_success, ge_validation_failure_count,
+                    last_successful_dag_run_at
+                ) VALUES (
+                    :run_at, :pipeline_freshness_minutes, :raw_row_count,
+                    :glue_quarantine_count, :pct_missing_gps_events,
+                    :ge_last_run_at, :ge_last_run_success, :ge_validation_failure_count,
+                    :last_successful_dag_run_at
+                )
+            """),
+            report,
+        )
+
+
 def main():
     report = build_report()
     write_report(report)
+    write_to_postgres(report)
     print(json.dumps(report, indent=2, default=str))
 
 

@@ -63,7 +63,7 @@ if PROJECT_ROOT not in sys.path:
 from ingestion.glue_job import process_batch  # noqa: E402
 from ingestion.load_to_warehouse import load as load_warehouse  # noqa: E402
 from ingestion.state import find_new_files  # noqa: E402
-from quality.quality_report import build_report, write_report  # noqa: E402
+from quality.quality_report import build_report, write_report, write_to_postgres as write_quality_report_to_postgres  # noqa: E402
 
 RAW_DIR = os.path.join(PROJECT_ROOT, "raw")
 BRONZE_DIR = os.path.join(PROJECT_ROOT, "bronze")
@@ -203,6 +203,7 @@ def telemetry_ingestion_dag():
         # report, not something to skip past.
         report = build_report()
         write_report(report)
+        write_quality_report_to_postgres(report)
         logger.info("Quality report: %s", report)
         return report
 

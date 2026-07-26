@@ -101,6 +101,7 @@ This project is being built in phases (see
 - [x] Phase 5 — Great Expectations checkpoint + quality report (see `docs/case_study_data_incident.md`)
 - [x] Phase 6 — Geospatial delay-zone analysis (see `docs/geospatial.md`)
 - [x] Phase 7 — ML: Isolation Forest anomaly detection (F1=0.723) + bonus delay predictor (see `docs/ml_evaluation.md`)
+- [x] Phase 8 — Grafana ops dashboards: Pipeline Health + Fleet Operations, auto-provisioned on startup
 
 ## Key Results
 
