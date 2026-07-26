@@ -100,6 +100,7 @@ This project is being built in phases (see
 - [x] Phase 4 — dbt: staging → intermediate → marts, 45 tests, real `dbt build` wired into the DAG
 - [x] Phase 5 — Great Expectations checkpoint + quality report (see `docs/case_study_data_incident.md`)
 - [x] Phase 6 — Geospatial delay-zone analysis (see `docs/geospatial.md`)
+- [x] Phase 7 — ML: Isolation Forest anomaly detection (F1=0.723) + bonus delay predictor (see `docs/ml_evaluation.md`)
 
 ## Key Results
 

@@ -30,6 +30,9 @@ airflow/airflow.db
 # Great Expectations (uses an ephemeral context — no persistent GX project dir)
 quality/results/
 
+# ML evaluation output (generated, not source)
+ml/results/
+
 # Data / landing zones (generated, not source)
 raw/
 bronze/
