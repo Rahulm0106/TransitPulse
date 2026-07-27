@@ -17,7 +17,7 @@ Looker Studio runs on Google's servers — it cannot see `localhost` on
 your laptop. Your Postgres is running in Docker, mapped to
 `localhost:5434`, which Google can't reach directly. Pick one:
 
-### Option A — ngrok tunnel (recommended: fastest, keeps live data)
+### Option A — ngrok tunnel (fastest *if* it works for you — see caveat)
 
 1. Install ngrok if you don't have it: `brew install ngrok` (Mac).
 2. Sign up for a free ngrok account at ngrok.com and run
@@ -39,10 +39,18 @@ your laptop. Your Postgres is running in Docker, mapped to
    (`transitpulse`/`transitpulse` from `.env`) — still worth not leaving
    it open indefinitely.
 
-### Option B — CSV export + Google Sheets (simpler, but a static snapshot)
+> **Caveat, found the hard way**: as of this writing, ngrok's free tier
+> requires a verified card on file (not charged — anti-abuse
+> verification, see https://dashboard.ngrok.com/settings#id-verification)
+> before it'll start *any* TCP tunnel, even with a valid authtoken
+> configured. Without that, step 3 fails immediately with
+> `ERR_NGROK_8013`. If you don't want to add a card, skip straight to
+> Option B below — it needs nothing beyond what you already have.
 
-Use this if you don't want to install/run ngrok, or want a dashboard
-that doesn't depend on your laptop being on and the tunnel being open.
+### Option B — CSV export + Google Sheets (no external account needed, static snapshot)
+
+Use this if you don't want to add a card to ngrok, or want a dashboard
+that doesn't depend on your laptop being on and a tunnel staying open.
 
 1. Run each of the 4 queries in `dashboards/looker_studio_source_queries.sql`
    and export the result as CSV:
@@ -51,7 +59,11 @@ that doesn't depend on your laptop being on and the tunnel being open.
      -c "\copy (<paste one query here>) TO STDOUT WITH CSV HEADER" > route_performance.csv
    ```
    Repeat for all 4 queries (`vehicle_health.csv`, `delay_hotspots.csv`,
-   `data_quality.csv`).
+   `data_quality.csv`). **Already done for you** — 4 CSVs
+   (`route_performance.csv`, `vehicle_health.csv`, `delay_hotspots.csv`,
+   `data_quality.csv`) were generated from live data and sent directly to
+   you in this chat; re-run the export only when you want a fresher
+   snapshot later.
 2. Upload each CSV as its own tab in a new Google Sheet (File → Import →
    Upload, "Insert as new sheet", once per CSV).
 3. In Step 1 below, use the "Google Sheets" connector instead of
