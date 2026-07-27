@@ -575,13 +575,24 @@ generate supporting artifacts:
 ```
 
 **ToDo tasks (manual, in Looker Studio UI):**
-- [ ] Connect Looker Studio to BigQuery/Postgres using the generated queries
-- [ ] Build 1 stakeholder-facing dashboard (route performance + delay hotspots + fleet health)
-- [ ] `docs/case_study_business_question.md` written with a real, specific business question and a non-technical summary
-- [ ] Dashboard shared as a public/view link for your portfolio
+- [x] `dashboards/looker_studio_source_queries.sql` written — 4 queries, business-framed (renamed columns, pre-bucketed status fields like `performance_status`/`health_status`/`data_confidence_rating`), all 4 verified running against live Postgres data
+- [x] `docs/case_study_business_question.md` written with a real, specific business question and a non-technical summary — grounded in real numbers pulled from the live warehouse, including an honest caveat about a route excluded from the ranking due to small-sample anomaly contamination
+- [x] `docs/looker_studio_setup_guide.md` written (not originally in the plan, added at user request) — full click-by-click walkthrough: making local Postgres reachable (ngrok tunnel or CSV/Sheets fallback), creating the 4 data sources, a 5-page dashboard design (Executive Overview → Route Performance → Fleet Health → Delay Hotspot Map → Data Trust) with specific chart types/fields/color-coding per panel, sharing as a public link
+- [ ] Connect Looker Studio to Postgres using the generated queries — **manual, user to complete**
+- [ ] Build the stakeholder-facing dashboard — **manual, user to complete** (guide provided)
+- [ ] Dashboard shared as a public/view link for your portfolio — **manual, user to complete**
 
-**🚦 Human Gate Test:**
+**🚦 Human Gate Test:** ⏳ Pending user action
 Show the Looker Studio dashboard and the case study writeup to someone non-technical (friend, family member) and ask them to explain back to you what it's telling them. If they can't, simplify the dashboard and the writeup — this is the actual skill the job is testing for.
+
+> Code/docs side complete and verified: all 4 SQL queries run cleanly
+> against live data (route performance, vehicle health, delay hotspots
+> with PostGIS centroid-extracted lat/lon for Looker Studio's geo charts,
+> data quality). Regenerated `geospatial.route_delay_zones` (55 zones,
+> 23 green/14 yellow/18 red) specifically so the delay-hotspot query
+> wouldn't be empty when the user opens Looker Studio. The Looker Studio
+> build itself, the gate test, and sharing the link are on the user —
+> tracked as open items above.
 
 ---
 

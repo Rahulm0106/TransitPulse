@@ -102,6 +102,7 @@ This project is being built in phases (see
 - [x] Phase 6 — Geospatial delay-zone analysis (see `docs/geospatial.md`)
 - [x] Phase 7 — ML: Isolation Forest anomaly detection (F1=0.723) + bonus delay predictor (see `docs/ml_evaluation.md`)
 - [x] Phase 8 — Grafana ops dashboards: Pipeline Health + Fleet Operations, auto-provisioned on startup
+- [ ] Phase 9 — Stakeholder dashboard: source queries + business case study done (see `docs/case_study_business_question.md`, `docs/looker_studio_setup_guide.md`); Looker Studio build itself is a manual step
 
 ## Key Results
 
