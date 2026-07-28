@@ -10,6 +10,8 @@ are surfaced through both an engineering-facing Grafana ops dashboard and a
 stakeholder-facing Looker Studio business dashboard. A small, honestly
 evaluated ML layer flags anomalous vehicle behavior.
 
+**[Watch the project walkthrough video](https://youtu.be/X-sdYQ67tuA)**
+
 ## Architecture
 
 ```mermaid
