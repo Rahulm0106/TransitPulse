@@ -43,6 +43,7 @@ ingestion/state/
 *.csv
 *.json
 !dashboards/**/*.json
+!dashboards/**/*.csv
 !ingestion/**/*.json
 
 # Jupyter
