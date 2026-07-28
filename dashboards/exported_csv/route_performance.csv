@@ -1,0 +1,11 @@
+route_id,event_date,fleet_size_on_route,active_bus_count,telemetry_events,avg_speed_mph,free_flow_speed_mph,delay_estimate_mph,delay_pct,performance_status
+R01,2026-07-26,5,5,31,18.7,32.1,13.4,41.7,Major Delay
+R02,2026-07-26,5,5,28,17.1,25.3,8.2,32.6,Minor Delay
+R03,2026-07-26,5,5,29,17.7,30.9,13.2,42.8,Major Delay
+R04,2026-07-26,5,5,25,24.9,65.0,40.1,61.7,Major Delay
+R05,2026-07-26,5,5,29,18.5,27.7,9.2,33.3,Minor Delay
+R06,2026-07-26,5,5,29,17.6,27.6,10.0,36.4,Minor Delay
+R07,2026-07-26,5,5,28,19.7,29.5,9.8,33.1,Minor Delay
+R08,2026-07-26,5,5,26,18.7,30.1,11.4,37.9,Minor Delay
+R09,2026-07-26,5,5,28,16.2,23.7,7.5,31.7,Minor Delay
+R10,2026-07-26,5,5,31,19.5,27.6,8.1,29.5,Minor Delay

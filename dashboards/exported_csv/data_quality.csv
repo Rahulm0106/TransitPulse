@@ -1,0 +1,2 @@
+run_at,data_freshness_minutes,total_events_ingested,total_events_rejected,pct_missing_gps,quality_checks_passed,quality_checks_failed_count,data_confidence_rating
+2026-07-26 01:37:14.603573+00,0.2,284,3,1.05,t,0,High Confidence

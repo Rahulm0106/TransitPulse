@@ -12,15 +12,30 @@ evaluated ML layer flags anomalous vehicle behavior.
 
 ## Architecture
 
-> Diagram placeholder — full Mermaid architecture diagram will be added in
-> `docs/architecture.md` (Phase 10).
+```mermaid
+flowchart LR
+    SIM["Simulator\n(Python, Faker)"] -->|JSONL batches| RAW["raw/\n(S3-style landing zone)"]
+    RAW --> GLUE["Glue-style ingestion job\n(structural validation,\nquarantine bad rows)"]
+    GLUE -->|clean| BRONZE["bronze/\n(Parquet)"]
+    GLUE -->|rejected| QUAR["quarantine/\n(JSONL)"]
+    BRONZE --> LOAD["load_to_warehouse.py\n(idempotent upsert)"]
+    LOAD --> PG["Postgres + PostGIS\nraw.raw_vehicle_events"]
+    PG --> DBT["dbt\nstaging -> intermediate -> marts"]
+    DBT --> MARTS["marts.*\n(route performance,\nvehicle health, delay zones)"]
+    MARTS --> GE["Great Expectations\ncheckpoint"]
+    MARTS --> ML["ML layer\nIsolation Forest + delay predictor"]
+    MARTS --> GRAFANA["Grafana\n(ops dashboards)"]
+    MARTS --> LOOKER["Looker Studio\n(business dashboard)"]
+    GE --> REPORT["Quality report\n(freshness, confidence rating)"]
 
+    AF["Airflow\n(LocalExecutor)"] -.orchestrates.-> GLUE
+    AF -.orchestrates.-> LOAD
+    AF -.orchestrates.-> DBT
+    AF -.orchestrates.-> GE
+    AF -.orchestrates.-> REPORT
 ```
-Simulator -> raw/ (S3-style landing) -> Glue-style ingestion -> bronze (Parquet)
-          -> Airflow orchestration -> Postgres/BigQuery warehouse -> dbt
-          -> Great Expectations -> Grafana (ops) / Looker Studio (business)
-                                 -> ML anomaly detection
-```
+
+Component-by-component breakdown and design rationale: [`docs/architecture.md`](docs/architecture.md).
 
 ## Tech Stack
 
@@ -59,13 +74,16 @@ transitpulse/
 Requirements: Docker Desktop, Python 3.11+.
 
 ```bash
-# 1. Bring up local infra: Postgres+PostGIS, Airflow (LocalExecutor), Grafana
+# 1. Copy the env template and adjust if needed (defaults work out of the box)
+cp .env.example .env
+
+# 2. Bring up local infra: Postgres+PostGIS, Airflow (LocalExecutor), Grafana
 docker-compose up -d
 
-# 2. Check container health
+# 3. Check container health
 docker ps
 
-# 3. (Python work, once later phases add code)
+# 4. Python environment, for running the simulator/ingestion/dbt/ML scripts directly
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -88,23 +106,32 @@ Service endpoints once running:
 > Postgres is mapped to host port **5434** (not the default 5432) to avoid
 > colliding with a locally installed PostgreSQL service.
 
-## Status
-
-This project is being built in phases (see
-`TransitPulse_ClaudeCode_ProjectPlan.md`). Currently complete:
-
-- [x] Phase 0 — Repo scaffolding & environment
-- [x] Phase 1 — Telemetry simulator (see `docs/simulator.md`)
-- [x] Phase 2 — Ingestion layer: Glue-style validation + Airflow DAG (see `docs/aws_glue_notes.md`)
-- [x] Phase 3 — Warehouse loading: idempotent upsert into `raw.raw_vehicle_events` (see `docs/warehouse_portability.md`)
-- [x] Phase 4 — dbt: staging → intermediate → marts, 45 tests, real `dbt build` wired into the DAG
-- [x] Phase 5 — Great Expectations checkpoint + quality report (see `docs/case_study_data_incident.md`)
-- [x] Phase 6 — Geospatial delay-zone analysis (see `docs/geospatial.md`)
-- [x] Phase 7 — ML: Isolation Forest anomaly detection (F1=0.723) + bonus delay predictor (see `docs/ml_evaluation.md`)
-- [x] Phase 8 — Grafana ops dashboards: Pipeline Health + Fleet Operations, auto-provisioned on startup
-- [ ] Phase 9 — Stakeholder dashboard: source queries + business case study done (see `docs/case_study_business_question.md`, `docs/looker_studio_setup_guide.md`); Looker Studio build itself is a manual step
-
 ## Key Results
 
-_To be filled in as later phases land: data quality metrics, ML
-precision/recall, and a sample business insight._
+Numbers from real runs against the simulator — see the linked docs for full
+methodology, honest caveats, and how to reproduce them.
+
+- **Data quality catches real problems.** In a stress test with anomaly/defect
+  rates turned up to 30% (10x normal), two independent layers flagged the
+  same underlying issue from different angles: the ingestion-layer quarantine
+  rate hit 14.2% (past the 5% alert threshold) and the Great Expectations
+  checkpoint caught `speed_mph` out of physical range in 4.12% of loaded rows.
+  See [`docs/case_study_data_incident.md`](docs/case_study_data_incident.md).
+- **Isolation Forest anomaly detector: precision=0.722, recall=0.725,
+  F1=0.723** on ~40k events, tuned via a real contamination sweep rather than
+  a guess. Recall varies sharply by anomaly type (0.99 for sensor dropout,
+  down to 0.25 for stale timestamps) — see
+  [`docs/ml_evaluation.md`](docs/ml_evaluation.md) for why.
+- **The bonus delay predictor honestly loses to its baseline** (GBM MAE
+  0.0660 vs. naive historical-average MAE 0.0610) — reported as-is rather than
+  massaged into a win, with the overfitting cause diagnosed in
+  [`docs/ml_evaluation.md`](docs/ml_evaluation.md).
+- **Business-facing finding:** route R04 shows a 61.7% delay rate (flagged
+  for a data-volume caveat) with R03 (42.8%) and R01 (41.7%) as the next
+  priorities — and vehicle sensor health data lets you tell whether the fix
+  is mechanical or a scheduling change. See
+  [`docs/case_study_business_question.md`](docs/case_study_business_question.md).
+
+## License
+
+[MIT](LICENSE)
