@@ -6,6 +6,7 @@ export const metadata: Metadata = { title: "How it works · TransitPulse" };
 const stack = [
   ["Simulator", "Python, Faker", "Generates GPS and sensor readings for 50 buses on 10 routes, with known injected faults."],
   ["Ingestion", "Pandas, Parquet", "A local stand-in for an AWS Glue job: validates records, quarantines bad ones, writes the bronze layer."],
+  ["Real data", "Socrata API, requests", "Downloads 1.1M rows of real CTA bus ridership at run time, validates them and loads them with an idempotent upsert. The raw data is not stored in the repo."],
   ["Warehouse", "Postgres + PostGIS", "Idempotent loads, so re-running a batch never duplicates rows."],
   ["Transformation", "dbt", "Staging, intermediate and mart models with tests."],
   ["Quality", "Great Expectations", "Critical and warning checks, plus a quality report."],

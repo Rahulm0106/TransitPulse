@@ -44,3 +44,15 @@ sources:
             description: Bronze Parquet file this row was loaded from, for lineage/debugging.
           - name: loaded_at
             description: Timestamp this row was upserted into the warehouse (used for freshness checks).
+      - name: raw_ridership_daily
+        description: >
+          Real CTA daily bus ridership by route, loaded by ingestion/ridership.py
+          from the City of Chicago open data portal (dataset jyb9-n7fm). Data
+          provided by the Chicago Transit Authority. One row per route per day.
+        loaded_at_field: loaded_at
+        columns:
+          - name: route
+          - name: ride_date
+          - name: daytype
+            description: "W weekday, A Saturday, U Sunday or holiday."
+          - name: rides

@@ -89,3 +89,32 @@ models:
         description: "Heuristic downtime estimate, summed across history — see int_sensor_health_events for the underlying assumption."
         tests:
           - not_null
+
+  - name: fact_ridership_monthly
+    description: Monthly real ridership per route, with change against the prior year and against the same month in 2019.
+    columns:
+      - name: route_id
+        tests: [not_null]
+      - name: month_start
+        tests: [not_null]
+      - name: total_rides
+        tests: [not_null]
+
+  - name: fact_ridership_annual
+    description: Citywide yearly bus ridership. The latest year is partial; compare avg_rides_per_month across years.
+    columns:
+      - name: year
+        tests: [not_null, unique]
+      - name: total_rides
+        tests: [not_null]
+
+  - name: fact_route_recovery
+    description: Per-route weekday ridership in 2019 versus the latest 12 months, with a status for routes that stopped or started.
+    columns:
+      - name: route_id
+        tests: [not_null, unique]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["operating", "retired_before_2019", "discontinued_since_2019", "new_since_2019", "other"]

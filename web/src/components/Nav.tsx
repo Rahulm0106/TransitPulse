@@ -7,6 +7,7 @@ import styles from "./Nav.module.css";
 const links = [
   { href: "/", label: "Overview" },
   { href: "/map", label: "Live map" },
+  { href: "/ridership", label: "Ridership" },
   { href: "/routes", label: "Routes & fleet" },
   { href: "/anomalies", label: "Anomalies" },
   { href: "/quality", label: "Data quality" },

@@ -5,6 +5,7 @@ import { HBars } from "@/components/charts";
 const fmt = new Intl.NumberFormat("en-US");
 
 const audiences = [
+  { href: "/ridership", title: "How many people ride, and is it coming back?", text: "Real CTA bus ridership since 2001: the pandemic drop and which routes have recovered.", cta: "See real ridership" },
   { href: "/map", title: "Where are the delays?", text: "Replay 40 hours of the fleet on a map. Slow stretches appear as they happen.", cta: "Open the live map" },
   { href: "/routes", title: "Which routes and buses need attention?", text: "Speed and slowdown for each route, plus the buses with the most sensor failures.", cta: "See routes and fleet" },
   { href: "/anomalies", title: "Which readings can I not trust?", text: "Every event the detector flagged, how well it works, and where it falls short.", cta: "Explore anomalies" },
