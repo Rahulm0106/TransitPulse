@@ -1,0 +1,22 @@
+.wrap { display: flex; flex-direction: column; gap: 14px; }
+.mapbox { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.map { height: min(68vh, 640px); min-height: 360px; width: 100%; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--muted); font-size: 0.95rem; }
+.legend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); max-width: calc(100% - 24px); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend .ring { background: transparent; border: 2px solid rgb(180, 35, 24); }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.play { font: 600 0.9rem var(--font-geist-sans), sans-serif; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; min-width: 84px; }
+.play:focus-visible, .controls select:focus-visible, .controls input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.scrub { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; }
+.scrub input { width: 100%; accent-color: var(--accent); }
+.scrub output { font: 500 0.78rem var(--font-geist-mono), monospace; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.controls label { font: 600 0.72rem var(--font-geist-mono), monospace; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.controls select { font: inherit; font-size: 0.9rem; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.check { display: inline-flex; align-items: center; gap: 8px; text-transform: none !important; letter-spacing: 0 !important; font: 500 0.88rem var(--font-geist-sans), sans-serif !important; color: var(--ink) !important; padding-bottom: 7px; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.stats { color: var(--muted); font-size: 0.88rem; margin: 0; max-width: 78ch; line-height: 1.55; }
+.stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.busInfo { margin: 0; padding: 12px 14px; background: var(--accent-t); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 0.92rem; color: var(--ink); }
