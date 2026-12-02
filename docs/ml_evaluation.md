@@ -88,7 +88,7 @@ computes its own hourly aggregate directly from `raw.raw_vehicle_events`
 instead of adding a new dbt model only this bonus script would use.
 
 Leakage discipline (see module docstring for full detail):
-- Train/holdout split is strictly chronological — 294 hourly rows before
+- Train/holdout split is strictly chronological — 292 hourly rows before
   the cutoff, 110 rows strictly after it, never shuffled.
 - The free-flow baseline (this route's own 90th-percentile speed, same
   methodology as Phase 6) is fit on the **training partition only**,
@@ -101,8 +101,8 @@ Leakage discipline (see module docstring for full detail):
 
 | | MAE | RMSE |
 |---|---|---|
-| GBM | 0.0660 | 0.0776 |
-| Naive (historical average) | **0.0610** | **0.0708** |
+| GBM | 0.0649 | 0.0770 |
+| Naive (historical average) | **0.0619** | **0.0713** |
 
 The Gradient Boosted model does **not** beat the naive baseline on
 either metric.
@@ -119,7 +119,7 @@ route_id (all dummies combined):    0.219
 having **no actual time-of-day effect** — speed is `base_speed_mph`
 (fixed per bus) plus per-tick Gaussian noise, with zero dependence on
 wall-clock hour (documented in `docs/simulator.md`'s known limitations).
-With only 294 training rows, the GBM had enough flexibility to fit
+With only 292 training rows, the GBM had enough flexibility to fit
 *apparent* hour-of-day patterns that arose from sampling noise in this
 particular training window — patterns that, having no real cause, don't
 hold on the holdout set. That's a textbook overfitting signature, and
@@ -158,7 +158,7 @@ just because it's more sophisticated.
   check (arguably closer to Great Expectations' domain than an ML
   model's) rather than expecting Isolation Forest to catch it reliably
   through indirect features.
-- **The delay predictor's 294/110 train/holdout split is small.** A
+- **The delay predictor's 292/110 train/holdout split is small.** A
   longer-running deployment would have more hourly buckets and could
   more conclusively distinguish "no real signal beyond persistence"
   from "not enough data to find the signal" — this evaluation can't
