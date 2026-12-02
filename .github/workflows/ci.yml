@@ -15,7 +15,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install test dependencies
-        run: pip install pandas numpy sqlalchemy jsonschema pyarrow pytest
+        run: pip install pandas numpy sqlalchemy jsonschema pyarrow requests pytest
       - name: Run tests
         run: python -m pytest
 

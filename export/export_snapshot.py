@@ -82,6 +82,57 @@ def export_routes(conn):
     return {"routes": out, "method": "slowdown = 1 - hourly clean average speed / route typical speed (75th percentile of its hourly clean averages)"}
 
 
+def export_ridership(conn):
+    """Real CTA ridership: yearly totals, monthly citywide by day type, per-route recovery."""
+    annual = pd.read_sql(text("select year, total_rides, months_of_data, avg_rides_per_month, routes_reporting from marts.fact_ridership_annual order by year"), conn)
+    for c in ("total_rides", "avg_rides_per_month"):
+        annual[c] = annual[c].astype(float)
+    # Citywide average rides per service day, by month and day type, counting only routes that
+    # ran in both 2019 and the latest 12 months, so the comparison is like for like.
+    monthly = pd.read_sql(text("""
+        with ops as (select route_id from marts.fact_route_recovery where status = 'operating'),
+        daily as (
+            select s.ride_date, s.day_type, sum(s.rides) as rides
+            from staging.stg_ridership_daily s join ops using (route_id)
+            where s.ride_date >= '2015-01-01'
+            group by 1, 2
+        )
+        select to_char(date_trunc('month', ride_date), 'YYYY-MM') as month, day_type,
+               round(avg(rides))::bigint as avg_rides_per_day
+        from daily group by 1, 2 order by 1, 2
+    """), conn)
+    table = {}
+    for r in monthly.itertuples():
+        table.setdefault(r.month, {})[r.day_type] = int(r.avg_rides_per_day)
+    months = [{"month": m, **v} for m, v in sorted(table.items())]
+    rec = pd.read_sql(text("select * from marts.fact_route_recovery order by weekday_2019 desc nulls last, route_id"), conn)
+    for c in ("weekday_2019", "weekday_2020", "weekday_latest_12m", "recovery_ratio"):
+        rec[c] = rec[c].astype(float)
+    for c in ("first_service_day", "last_service_day", "data_through"):
+        rec[c] = rec[c].map(lambda d: d.isoformat() if pd.notnull(d) else None)
+    status_counts = rec.status.value_counts().to_dict()
+    op = rec[rec.status == "operating"].recovery_ratio.dropna()
+    daytype = pd.read_sql(text("""
+        with ops as (select route_id from marts.fact_route_recovery where status = 'operating'),
+        daily as (select s.ride_date, s.day_type, sum(s.rides) as rides from staging.stg_ridership_daily s join ops using (route_id) group by 1, 2),
+        bounds as (select max(ride_date) as last_day from daily)
+        select day_type,
+               avg(rides) filter (where extract(year from ride_date) = 2019) as y2019,
+               avg(rides) filter (where ride_date > last_day - interval '1 year') as latest
+        from daily cross join bounds group by 1 order by 1
+    """), conn)
+    daytype["ratio"] = (daytype.latest / daytype.y2019).round(4)
+    through = conn.execute(text("select max(ride_date), count(*) from raw.raw_ridership_daily")).one()
+    return {
+        "annual": records(annual), "monthly": months, "routes": records(rec), "status_counts": status_counts,
+        "median_recovery": round(float(op.median()), 4), "operating_routes": int(len(op)),
+        "share_above_2019": round(float((op >= 1).mean()), 4),
+        "day_type": records(daytype.astype({"y2019": float, "latest": float, "ratio": float})),
+        "data_through": through[0].isoformat(), "rows": int(through[1]),
+        "source": "Chicago Transit Authority, via City of Chicago Data Portal (dataset jyb9-n7fm). Not affiliated with or endorsed by CTA.",
+    }
+
+
 def export_zones(conn):
     rows = conn.execute(text("""
         select zone_id, route_id, bus_id, delay_band, delay_score, segment_speed_mph,
@@ -194,6 +245,8 @@ def main():
         sizes["vehicles.json"] = write_json(args.out, "vehicles.json", export_vehicles(conn))
         quality = export_quality(conn, args.dbt_results, args.quarantine_dir)
         sizes["quality.json"] = write_json(args.out, "quality.json", quality)
+        if conn.execute(text("select to_regclass('marts.fact_route_recovery')")).scalar():
+            sizes["ridership.json"] = write_json(args.out, "ridership.json", export_ridership(conn))
 
     m = anomalies["evaluation"]["metrics"]
     meta = {

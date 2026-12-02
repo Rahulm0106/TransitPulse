@@ -71,6 +71,23 @@ transitpulse/
   tests/
 ```
 
+## Real data: CTA bus ridership
+
+Besides the simulated fleet, the pipeline ingests **1.1M rows of real CTA bus ridership**
+(daily boardings per route, 2001 to 2026) from the City of Chicago open data portal.
+
+```bash
+python -m ingestion.ridership           # download, validate, quarantine, load (about 5 minutes)
+cd dbt_project && dbt build --profiles-dir .
+python -m export.export_snapshot --out web/public/data
+```
+
+- Pages are fetched with retries, each row is validated (dates, day types, no negative rides) and rejects are quarantined.
+- Loading is an idempotent upsert on route and date.
+- dbt builds monthly, yearly and per-route recovery tables. Tests include a reconciliation that monthly totals equal the daily data.
+- Findings (see the Ridership page): 2025 ridership is about 84% of 2019. Like for like across the 122 routes that ran in both periods, weekdays are at 82% of 2019, Saturdays at 96% and Sundays at 102%.
+- The raw dataset is not committed. Data provided by the Chicago Transit Authority; this project is not affiliated with or endorsed by CTA.
+
 ## Web app
 
 A public site built on top of the pipeline results: live map replay of the fleet,

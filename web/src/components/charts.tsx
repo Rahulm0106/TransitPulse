@@ -18,7 +18,7 @@ export function HBars({ items, max, unit = "" }: { items: { label: string; value
 type Pt = { label: string; y: number | null };
 
 export function LineChart({ data, typical: refLine, yTitle, tick = 8, color = "var(--accent)" }: { data: Pt[]; typical?: number; yTitle: string; tick?: number; color?: string }) {
-  const W = 720, H = 250, L = 48, R = 12, T = 12, B = 34;
+  const W = 720, H = 250, L = 72, R = 12, T = 24, B = 34;
   const ys = data.map((d) => d.y).filter((y): y is number => y !== null);
   if (ys.length === 0) return null;
   const lo = Math.floor(Math.min(...ys, refLine ?? Infinity) - 1), hi = Math.ceil(Math.max(...ys, refLine ?? -Infinity) + 1);
@@ -29,7 +29,7 @@ export function LineChart({ data, typical: refLine, yTitle, tick = 8, color = "v
   return (
     <svg className="tp-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={yTitle}>
       {ticks.map((t) => (
-        <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--line)" /><text x={L - 8} y={y(t) + 4} textAnchor="end">{Math.round(t)}</text></g>
+        <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--line)" /><text x={L - 8} y={y(t) + 4} textAnchor="end">{Math.round(t).toLocaleString("en-US")}</text></g>
       ))}
       {refLine !== undefined && (
         <g><line x1={L} x2={W - R} y1={y(refLine)} y2={y(refLine)} stroke="var(--warn)" strokeDasharray="5 4" /><text x={W - R} y={y(refLine) - 5} textAnchor="end" style={{ fill: "var(--warn)" }}>typical {refLine.toFixed(1)}</text></g>
@@ -42,7 +42,7 @@ export function LineChart({ data, typical: refLine, yTitle, tick = 8, color = "v
 }
 
 export function BarChart({ data, yTitle, tick = 8, color = "var(--bad)", fmt = (v: number) => String(v) }: { data: { label: string; y: number; title?: string }[]; yTitle: string; tick?: number; color?: string; fmt?: (v: number) => string }) {
-  const W = 720, H = 170, L = 48, R = 12, T = 14, B = 30;
+  const W = 720, H = 170, L = 52, R = 12, T = 24, B = 30;
   const hi = Math.max(...data.map((d) => d.y), 1);
   const bw = (W - L - R) / data.length;
   return (

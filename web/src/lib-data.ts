@@ -52,3 +52,17 @@ export type AnomaliesFile = {
   histogram: { lo: number; hi: number; normal: number; anomaly: number }[];
   flagged: Anomaly[];
 };
+
+export type RidershipRoute = {
+  route_id: string; weekday_2019: number | null; weekday_2020: number | null; weekday_latest_12m: number | null;
+  first_service_day: string; last_service_day: string; data_through: string; status: string; recovery_ratio: number | null;
+};
+export type Ridership = {
+  annual: { year: number; total_rides: number; months_of_data: number; avg_rides_per_month: number; routes_reporting: number }[];
+  monthly: { month: string; weekday?: number; saturday?: number; sunday_holiday?: number }[];
+  routes: RidershipRoute[];
+  status_counts: Record<string, number>;
+  median_recovery: number; operating_routes: number; share_above_2019: number;
+  day_type: { day_type: string; y2019: number; latest: number; ratio: number }[];
+  data_through: string; rows: number; source: string;
+};
