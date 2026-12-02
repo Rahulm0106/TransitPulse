@@ -47,3 +47,18 @@ models:
         description: Cumulative distance traveled by the vehicle, in km.
         tests:
           - not_null
+
+  - name: stg_ridership_daily
+    description: One row per CTA bus route per day of real ridership, from the City of Chicago open data portal.
+    columns:
+      - name: route_id
+        tests: [not_null]
+      - name: ride_date
+        tests: [not_null]
+      - name: day_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["weekday", "saturday", "sunday_holiday"]
+      - name: rides
+        tests: [not_null]

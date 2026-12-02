@@ -45,6 +45,8 @@ ingestion/state/
 !dashboards/**/*.json
 !dashboards/**/*.csv
 !ingestion/**/*.json
+!web/**/*.json
+!web/**/*.geojson
 
 # Jupyter
 .ipynb_checkpoints/
