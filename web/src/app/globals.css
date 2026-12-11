@@ -65,3 +65,18 @@ p { margin: 0 0 10px; }
 .tp-chart text { font: 500 11px var(--font-geist-mono), monospace; fill: var(--muted); }
 .tp-foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 16px; }
 @media (max-width: 560px) { .tp-bars li { grid-template-columns: 1fr 60px; } .tp-bars li .tp-track { grid-column: 1 / -1; order: 3; } }
+
+.tp-finding { display: flex; flex-direction: column; gap: 12px; border-left: 4px solid var(--accent); }
+.tp-finding h2 { font-size: 1.35rem; max-width: 52ch; }
+.tp-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.tp-grid3 div { background: var(--accent-t); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; }
+.tp-grid3 b { font-size: 1.7rem; letter-spacing: -0.02em; color: var(--navy); font-variant-numeric: tabular-nums; }
+.tp-grid3 span { color: var(--muted); font-size: 0.82rem; }
+.tp-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.tp-steps li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 14px 52px; position: relative; display: flex; flex-direction: column; gap: 2px; }
+.tp-steps li::before { content: counter(step); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; font: 600 0.8rem var(--font-geist-mono), monospace; display: grid; place-items: center; }
+.tp-steps a { font-weight: 650; color: var(--navy); text-decoration: none; }
+.tp-steps span { color: var(--muted); font-size: 0.86rem; }
+.tp-src { font: 600 0.66rem var(--font-geist-mono), monospace; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; align-self: flex-start; background: var(--chip); color: var(--muted); }
+.tp-src.real { background: var(--good-t); color: var(--good); } .tp-src.synthetic { background: var(--warn-t); color: var(--warn); }
+h2 .tp-src { margin-left: 8px; vertical-align: middle; }
