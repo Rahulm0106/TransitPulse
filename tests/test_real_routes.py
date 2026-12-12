@@ -21,12 +21,26 @@ def test_select_routes_takes_busiest_operating_routes_that_have_geometry():
         {"route_id": "4", "status": "operating", "weekday_2019": 200},
         {"route_id": "5", "status": "operating", "weekday_2019": 999},  # no geometry
     ]}
-    assert select_routes(rid, {"1", "2", "3", "4"}, n=2) == ["2", "4"]
+    assert select_routes(rid, {"1", "2", "3", "4"}, n=2, pinned=[]) == ["2", "4"]
+
+
+def test_a_pinned_route_replaces_the_lowest_ranked_pick():
+    rid = {"routes": [{"route_id": str(i), "status": "operating", "weekday_2019": 1000 - i} for i in range(1, 8)]}
+    assert select_routes(rid, {str(i) for i in range(1, 8)}, n=3, pinned=["6"]) == ["1", "2", "6"]
 
 
 def test_longest_path_picks_the_longest_merged_piece():
     geom = {"type": "MultiLineString", "coordinates": [[[0, 0], [0, 1]], [[0, 1], [0, 2]], [[5, 5], [5, 5.1]]]}
     assert longest_path(geom).length > 1.9
+
+
+def test_longest_path_chains_every_piece_into_one_route():
+    # Three stretches end to end, each also present as a second (opposite-direction) copy, plus a terminal loop.
+    a = [[0, 0], [0, 1]]; b = [[0, 1], [0, 2]]; c = [[0, 2], [0, 3]]
+    geom = {"type": "MultiLineString", "coordinates": [a, a, b, b, c, c, [[0, 3], [0.1, 3.1], [0, 3]]]}
+    path = longest_path(geom)
+    ys = [y for _, y in path.coords]
+    assert {min(ys), max(ys)} == {0, 3}  # runs the whole way, not just the longest stretch
 
 
 def test_remap_keeps_progress_around_the_loop():

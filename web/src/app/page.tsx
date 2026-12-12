@@ -52,7 +52,7 @@ export default async function Home() {
       </section>
 
       <section className="tp-section">
-        <h2>Route scorecard: the 10 busiest CTA routes</h2>
+        <h2>Route scorecard: ten major CTA routes</h2>
         <p className="tp-note">
           Ridership is real. Speed, slowdown and flags come from the simulated buses running on each route&apos;s real
           path. Lowest recovery first.

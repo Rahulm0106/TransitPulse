@@ -2,8 +2,8 @@
 
 The simulator drives buses around ten generated loops. This step keeps every
 simulated number (speeds, flags, delay zones) and changes only *where* they are
-drawn: each simulated route is paired with one of the ten busiest real CTA
-routes, and a bus that is a given fraction of the way around its simulated loop
+drawn: each simulated route is paired with one of ten major real CTA
+routes (the nine busiest plus King Drive), and a bus that is a given fraction of the way around its simulated loop
 is placed the same fraction of the way out and back along the real route line.
 
 Real: route numbers, street names and route geometry (City of Chicago open
@@ -16,6 +16,7 @@ Safe to run repeatedly: it does nothing once the snapshot already uses real rout
 """
 
 import argparse
+import heapq
 import json
 import math
 import os
@@ -33,27 +34,84 @@ GEOMETRY_URL = "https://data.cityofchicago.org/resource/6uva-a5ei.geojson?$limit
 GEOMETRY_FILE = "cta_routes.geojson"
 GEOMETRY_SOURCE = "City of Chicago Data Portal, CTA - Bus Routes (dataset 6uva-a5ei)"
 N_ROUTES = 10
+PINNED_ROUTES = ["3"]  # always include King Drive; it replaces the lowest-ranked pick
 SIMPLIFY_DEG = 0.00008  # about 9 m
 KX = math.cos(math.radians(41.88))  # shrinks longitude so distances are roughly metric
 
 
-def select_routes(ridership, available, n=N_ROUTES):
-    """The n busiest operating routes (2019 weekday riders) that have geometry."""
+def select_routes(ridership, available, n=N_ROUTES, pinned=PINNED_ROUTES):
+    """The n busiest operating routes (2019 weekday riders) that have geometry.
+
+    Pinned routes are always included; they take the place of the lowest-ranked picks.
+    """
     ranked = sorted(
         (r for r in ridership["routes"] if r["status"] == "operating" and r.get("weekday_2019") and r["route_id"] in available),
         key=lambda r: -r["weekday_2019"],
     )
-    return [r["route_id"] for r in ranked[:n]]
+    ids = [r["route_id"] for r in ranked]
+    pins = [p for p in pinned if p in ids][:n]
+    rest = [i for i in ids if i not in pins][: n - len(pins)]
+    return sorted(pins + rest, key=ids.index)
+
+
+def _pieces(geometry):
+    geom = shape(geometry)
+    merged = linemerge(geom) if isinstance(geom, MultiLineString) else geom
+    return list(merged.geoms) if isinstance(merged, MultiLineString) else [merged]
+
+
+def _raw_lines(geometry):
+    geom = shape(geometry)
+    return list(geom.geoms) if isinstance(geom, MultiLineString) else [geom]
 
 
 def longest_path(geometry):
-    """One continuous out-and-back path for a route: the longest merged piece."""
-    geom = shape(geometry)
-    if isinstance(geom, MultiLineString):
-        merged = linemerge(geom)
-        parts = list(merged.geoms) if isinstance(merged, MultiLineString) else [merged]
-        geom = max(parts, key=lambda g: g.length)
-    return geom.simplify(SIMPLIFY_DEG, preserve_topology=False)
+    """One continuous path along the whole route, end to end.
+
+    CTA stores a route as many pieces (one per direction and stretch). Treat each piece as
+    an edge between its two end points, find the two terminals that are furthest apart along
+    the network, and chain the pieces between them. Loops at a terminal are ignored.
+    """
+    key = lambda c: (round(c[0], 5), round(c[1], 5))
+    edges = {}  # (a, b) -> shortest piece joining them
+    for piece in _raw_lines(geometry):
+        a, b = key(piece.coords[0]), key(piece.coords[-1])
+        if a == b:
+            continue
+        for u, v, line in ((a, b, piece), (b, a, LineString(list(piece.coords)[::-1]))):
+            if (u, v) not in edges or line.length < edges[(u, v)].length:
+                edges[(u, v)] = line
+    if not edges:  # a route with no usable pieces: fall back to its longest one
+        return max(_pieces(geometry), key=lambda g: g.length).simplify(SIMPLIFY_DEG, preserve_topology=False)
+    adj = {}
+    for (u, v), line in edges.items():
+        adj.setdefault(u, []).append((v, line.length))
+
+    def dijkstra(src):
+        dist, prev, heap = {src: 0.0}, {}, [(0.0, src)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist[u]:
+                continue
+            for v, w in adj.get(u, []):
+                if d + w < dist.get(v, float("inf")):
+                    dist[v], prev[v] = d + w, u
+                    heapq.heappush(heap, (d + w, v))
+        return dist, prev
+
+    start = next(iter(adj))
+    far = max(*[dijkstra(start)[0].items()], key=lambda kv: kv[1])[0] if len(adj) > 1 else start
+    dist, prev = dijkstra(far)
+    end = max(dist, key=dist.get)
+    path = [end]
+    while path[-1] != far:
+        path.append(prev[path[-1]])
+    path.reverse()  # far -> end
+    coords = []
+    for u, v in zip(path, path[1:]):
+        seg = list(edges[(u, v)].coords)
+        coords.extend(seg if not coords else seg[1:])
+    return LineString(coords).simplify(SIMPLIFY_DEG, preserve_topology=False)
 
 
 def full_geometry(geometry):

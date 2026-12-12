@@ -136,12 +136,12 @@ export default function LiveMap() {
     if (!map || routes.length === 0) return;
     if (busSel === "all") {
       const b = new maplibregl.LngLatBounds();
-      for (const r of routes) for (const p of r.polyline) b.extend(p);
+      for (const r of routes) if (route === "all" || r.route_id === route) for (const p of r.polyline) b.extend(p);
       map.fitBounds(b, { padding: 48, duration: 0, maxZoom: 13 });
     } else if (live.current.follow) {
       map.setZoom(13);
     }
-  }, [routes, busSel]);
+  }, [routes, busSel, route]);
 
   const zoneCache = useRef<{ n: number; route: string; data: Zone[] }>({ n: -1, route: "", data: [] });
 
