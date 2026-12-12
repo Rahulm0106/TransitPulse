@@ -134,7 +134,8 @@ cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
 The snapshot is about 3 MB of JSON, so the site needs no database. Mobile and accessibility
-results are in [`docs/lighthouse.md`](docs/lighthouse.md).
+results are in [`docs/lighthouse.md`](docs/lighthouse.md). A [presales kit](docs/presales/README.md)
+(discovery questions, demo script, pitch, objections, ROI sketch) shows how to introduce it to a transit agency.
 
 <img src="docs/img/mobile-briefing.jpg" alt="Mobile view of the service briefing" width="240">
 
