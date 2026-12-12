@@ -13,11 +13,18 @@
 .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 1px; }
 .real { background: var(--amber); } .sim { background: transparent; border: 2px dashed #9c998f; width: 9px; height: 9px; }
 
+.bar, .scrim { display: none; }
+
 @media (max-width: 860px) {
-  .side { position: static; height: auto; flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; overflow-x: auto; }
-  .brand small, .title, .legend { display: none; }
-  .nav { flex-direction: row; gap: 4px; }
-  .group ul { flex-direction: row; }
-  .group a { white-space: nowrap; padding: 8px 10px; border-left: 0; border-bottom: 3px solid transparent; border-radius: 0; }
-  .group a[aria-current="page"] { border-bottom-color: var(--amber); }
+  .bar { display: flex; position: sticky; top: 0; z-index: 30; align-items: center; justify-content: space-between; background: var(--asphalt); padding: 8px 14px; }
+  .menuBtn { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; background: #23262b; color: #fff; border: 1px solid #3a3d42; border-radius: 4px; font: 600 0.9rem var(--font-body), sans-serif; cursor: pointer; }
+  .menuBtn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .burger, .burger::before, .burger::after { display: block; width: 18px; height: 2px; background: var(--amber); position: relative; content: ""; }
+  .burger::before { position: absolute; top: -6px; } .burger::after { position: absolute; top: 6px; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(10, 11, 13, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .scrimOn { opacity: 1; pointer-events: auto; }
+  .side { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: min(82vw, 320px); height: 100dvh; transform: translateX(-100%); visibility: hidden; transition: transform 0.25s ease, visibility 0s 0.25s; padding: 22px 16px calc(22px + env(safe-area-inset-bottom)); box-shadow: 6px 0 24px rgba(0, 0, 0, 0.35); }
+  .open { transform: none; visibility: visible; transition: transform 0.25s ease; }
+  .group a { padding: 12px 10px; font-size: 1rem; }
 }
+@media (prefers-reduced-motion: reduce) { .side, .scrim { transition: none; } }
