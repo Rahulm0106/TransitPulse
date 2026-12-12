@@ -3,7 +3,7 @@
 .brand small { display: block; font: 400 0.7rem var(--font-body), sans-serif; color: #9c998f; letter-spacing: 0; margin-top: 1px; }
 .mark { background: var(--amber); color: #15171a; font: 800 0.85rem var(--font-mono), monospace; padding: 6px 7px; border-radius: 3px; letter-spacing: 0.02em; }
 .nav { display: flex; flex-direction: column; gap: 18px; }
-.title { margin: 0 0 6px; font: 600 0.66rem var(--font-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #77746b; }
+.title { margin: 0 0 6px; font: 600 0.66rem var(--font-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9f9c92; }
 .group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .group a { display: block; padding: 8px 10px; border-radius: 3px; color: #d9d6cd; text-decoration: none; font-size: 0.92rem; border-left: 3px solid transparent; }
 .group a:hover { background: #23262b; color: #fff; }

@@ -4,8 +4,8 @@
   color-scheme: light;
   --bg: #e9e5dc; --surface: #f8f6f0; --ink: #17191c; --muted: #5c5f5c; --line: #cdc8bc; --chip: #ddd8cc;
   --asphalt: #17191c; --navy: #17191c; --amber: #ffb400; --amber-t: #fbe9b6;
-  --accent: #1d6fa5; --accent-t: #dbe7ef;
-  --good: #1f7a4d; --good-t: #dcebdf; --warn: #a65a00; --warn-t: #f6e2c4; --bad: #b3261e; --bad-t: #f4d9d5;
+  --accent: #175f8e; --accent-t: #dbe7ef;
+  --good: #176338; --good-t: #dcebdf; --warn: #8a4b00; --warn-t: #f6e2c4; --bad: #b3261e; --bad-t: #f4d9d5;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -15,6 +15,7 @@ h1, h2, h3 { margin: 0; color: var(--ink); font-family: var(--font-head), system
 h1 { font-size: clamp(1.9rem, 4.2vw, 2.7rem); line-height: 1.05; font-weight: 800; }
 h2 { font-size: 1.12rem; font-weight: 700; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
 h3 { font-size: 1rem; font-weight: 700; }
+.tp-card h2 { border: 0; padding: 0; font-size: 1rem; }
 p { margin: 0 0 10px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -42,9 +43,8 @@ p { margin: 0 0 10px; }
 .tp-src.both { background: var(--chip); color: var(--ink); }
 h2 .tp-src { margin-left: 10px; vertical-align: middle; }
 
-.tp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border: 1px solid var(--line); background: var(--surface); }
-.tp-tile { padding: 16px; display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--line); }
-.tp-tile:first-child { border-left: 0; }
+.tp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.tp-tile { padding: 16px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
 .tp-tile b { font: 700 1.8rem/1.1 var(--font-head), sans-serif; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .tp-tile span { color: var(--muted); font-size: 0.84rem; }
 .tp-tile.good { box-shadow: inset 0 3px 0 var(--good); } .tp-tile.warn { box-shadow: inset 0 3px 0 var(--warn); } .tp-tile.bad { box-shadow: inset 0 3px 0 var(--bad); }
@@ -59,6 +59,9 @@ h2 .tp-src { margin-left: 10px; vertical-align: middle; }
 .tp-link em { font-style: normal; font-size: 0.82rem; font-weight: 600; margin-top: auto; padding-top: 6px; }
 
 .tp-tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; }
+@media (max-width: 640px) { .tp-tablewrap { background: linear-gradient(to right, var(--surface) 30%, transparent) left, linear-gradient(to left, var(--surface) 30%, transparent) right, linear-gradient(to left, rgba(0,0,0,.18), transparent) right, var(--surface); background-repeat: no-repeat; background-size: 36px 100%, 36px 100%, 14px 100%, 100% 100%; background-attachment: local, local, scroll, scroll; } }
+.tp-swipe { display: none; color: var(--muted); font: 500 0.72rem var(--font-mono), monospace; margin: 0; }
+@media (max-width: 640px) { .tp-swipe { display: block; } }
 .tp-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 .tp-table th, .tp-table td { text-align: left; padding: 9px 14px; border-top: 1px solid var(--line); vertical-align: middle; }
 .tp-table thead th { border-top: 0; background: var(--asphalt); color: #d9d6cd; font: 600 0.68rem var(--font-mono), monospace; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; }

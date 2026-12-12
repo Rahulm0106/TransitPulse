@@ -13,6 +13,10 @@ Run it with:
 python -m simulator.simulate --duration-sec 120
 ```
 
+> **On the web app the generated loops are drawn on real CTA routes.** The simulator itself still
+> produces generated loops. `export/real_routes.py` pairs each loop with a real route when the
+> snapshot is exported and places buses at the same progress along the real line. See the README.
+
 ## Fleet & routes
 
 - 50 buses (`BUS001`-`BUS050`) spread evenly across 10 routes (`R01`-`R10`),

@@ -21,6 +21,7 @@ const BAND: Record<string, [number, number, number, number]> = {
   red: [179, 38, 30, 235], yellow: [255, 180, 0, 235], green: [31, 122, 77, 200],
 };
 const SPEEDS = [{ label: "5 min per second", v: 300 }, { label: "15 min per second", v: 900 }, { label: "30 min per second", v: 1800 }];
+const START_AT = 10800; // open three simulated hours in, so slow stretches and flags are already on the map
 const FLASH_SECONDS = 900;
 const TRAIL_SECONDS = 1800;
 type Info = { bus: string; route: string; speed: number } | null;
@@ -55,12 +56,12 @@ export default function LiveMap() {
   const [info, setInfo] = useState<Info>(null);
   const [showZones, setShowZones] = useState(true);
   const [showFlags, setShowFlags] = useState(true);
-  const [clock, setClock] = useState(0);
+  const [clock, setClock] = useState(START_AT);
 
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
-  const timeRef = useRef(0);
+  const timeRef = useRef(START_AT);
   const live = useRef({ playing, speed, route, bus: busSel, follow, showZones, showFlags });
   const infoRef = useRef<Info>(null);
   useEffect(() => {
@@ -303,7 +304,7 @@ export default function LiveMap() {
 
       <p className={styles.stats}>
         So far: <b>{stats.zones.toLocaleString()}</b> slow stretches found, <b>{stats.flags.toLocaleString()}</b> events flagged as anomalies.
-        Positions are synthetic. Flagged readings are not used to move the buses.
+        Buses are simulated on real CTA routes. Flagged readings are not used to move the buses.
       </p>
     </section>
   );

@@ -57,6 +57,7 @@ export default async function Home() {
           Ridership is real. Speed, slowdown and flags come from the simulated buses running on each route&apos;s real
           path. Lowest recovery first.
         </p>
+        <p className="tp-swipe">Swipe the table sideways for all columns →</p>
         <div className="tp-tablewrap">
           <table className="tp-table">
             <thead>

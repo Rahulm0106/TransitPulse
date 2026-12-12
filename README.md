@@ -12,6 +12,14 @@ evaluated ML layer flags anomalous vehicle behavior.
 
 **[Watch the project walkthrough video](https://youtu.be/X-sdYQ67tuA)**
 
+![Service briefing: real CTA ridership recovery next to simulated fleet metrics](docs/img/briefing.png)
+
+It is built for the people who run a bus network: service planners deciding where
+to cut or add trips, controllers watching for slow stretches, maintenance teams
+chasing unreliable sensors, and data leads who need to trust the numbers. Real
+CTA ridership, route numbers and route lines sit beside a simulated fleet, so every
+check, flag and rejected record can be shown working end to end.
+
 ## Architecture
 
 ```mermaid
@@ -60,6 +68,8 @@ Component-by-component breakdown and design rationale: [`docs/architecture.md`](
 ```
 transitpulse/
   simulator/     # telemetry data generator
+  export/         # warehouse -> static snapshot for the web app, plus the real-route step
+  web/             # Next.js site (reads the snapshot; no database)
   ingestion/      # AWS Glue job scripts + Airflow DAGs
   dbt_project/     # dbt models
   quality/          # Great Expectations suite
@@ -90,20 +100,43 @@ python -m export.export_snapshot --out web/public/data
 
 ## Web app
 
-A public site built on top of the pipeline results: live map replay of the fleet,
-route performance, vehicle sensor health, an anomaly explorer, data-quality
-status and an architecture page. It reads small static files, so it needs no
-database.
+A public site built on the pipeline results. It is organised by job:
+
+| Section | For | Shows |
+|---|---|---|
+| Today's briefing | everyone | headline finding and a route scorecard that joins real ridership recovery with simulated fleet metrics |
+| Ridership recovery, Routes & fleet | planners, maintenance | real CTA recovery by route and day type; speed, slowdown and sensor health by route |
+| Live map | controllers | 50 simulated buses replayed on real CTA routes; slow stretches and flagged events appear as they happen |
+| Anomalies, Data quality, How it works | data leads | detector accuracy and its misses, rejected records, every automated check, the architecture |
+
+![Live map: simulated buses on real CTA routes](docs/img/live-map.jpg)
+
+### What is real and what is simulated
+
+| Real (City of Chicago open data) | Simulated |
+|---|---|
+| Ridership by route and day, 2001 to 2026 | Bus positions, speeds and sensor readings |
+| Route numbers, street names and route lines | Anomalies and the faults injected to test the detector |
+
+The simulator drives buses around ten generated loops. At export time each loop is paired
+with a real CTA route (the nine busiest by 2019 weekday riders, plus route 3 King Drive),
+and a bus that is a given fraction of the way round its loop is drawn the same fraction of
+the way along the real route. Every simulated number is unchanged; only the drawing moves.
+The code is in [`export/real_routes.py`](export/real_routes.py). Vehicle numbers stay
+simulated because agencies do not publish bus sensor data.
 
 ```bash
-# 1. run the pipeline (see below), then export a snapshot
+# 1. run the pipeline (see below), then export a snapshot (also places buses on real routes)
 python -m export.export_snapshot --out web/public/data
 
 # 2. run the site
 cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
-The snapshot is about 3 MB of JSON. All data is synthetic.
+The snapshot is about 3 MB of JSON, so the site needs no database. Mobile and accessibility
+results are in [`docs/lighthouse.md`](docs/lighthouse.md).
+
+<img src="docs/img/mobile-briefing.jpg" alt="Mobile view of the service briefing" width="240">
 
 ## Tests
 

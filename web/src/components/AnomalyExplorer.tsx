@@ -58,7 +58,7 @@ export default function AnomalyExplorer() {
 
       <section className="tp-grid2">
         <div className="tp-card">
-          <h3>Catch rate by anomaly type</h3>
+          <h2>Catch rate by anomaly type</h2>
           <p className="tp-note" style={{ margin: "4px 0 14px" }}>Stale timestamps are the known weak spot: their speed and position look normal.</p>
           <HBars max={1} items={Object.entries(data.evaluation.recall_by_anomaly_type).map(([k, v]) => ({ label: TYPES[k]?.name ?? k, value: v, note: undefined }))} />
           <ul style={{ margin: "16px 0 0", paddingLeft: 18, color: "var(--muted)", fontSize: "0.85rem" }}>
@@ -66,7 +66,7 @@ export default function AnomalyExplorer() {
           </ul>
         </div>
         <div className="tp-card">
-          <h3>Does a higher score mean a real anomaly?</h3>
+          <h2>Does a higher score mean a real anomaly?</h2>
           <p className="tp-note" style={{ margin: "4px 0 14px" }}>Share of readings that were real anomalies, by detector score. Higher scores should mean higher bars.</p>
           <BarChart data={share} yTitle="Real anomalies (%)" tick={3} color="var(--accent)" fmt={(v) => `${Math.round(v)}%`} />
         </div>

@@ -38,13 +38,13 @@ export default async function QualityPage() {
 
       <section className="tp-grid2">
         <div className="tp-card">
-          <h3>Why records were rejected</h3>
+          <h2>Why records were rejected</h2>
           <p className="tp-note" style={{ margin: "4px 0 14px" }}>Rejected records are kept in a quarantine area, not deleted.</p>
           <HBars items={Object.entries(q.quarantine_reasons).map(([k, v]) => ({ label: REASONS[k] ?? k, value: v }))} />
           <p className="tp-note" style={{ marginTop: 16 }}>Share of loaded readings with a missing GPS position: {s.pct_missing_gps_events.toFixed(2)}%.</p>
         </div>
         <div className="tp-card">
-          <h3>dbt build</h3>
+          <h2>dbt build</h2>
           <p className="tp-note" style={{ margin: "4px 0 14px" }}>Models are rebuilt from the raw table, then every test runs.</p>
           <p style={{ margin: 0 }}><span className="tp-pill good">{models.length} models built</span>{" "}<span className={`tp-pill ${passed === tests.length ? "good" : "bad"}`}>{passed} of {tests.length} tests passed</span></p>
           <details style={{ marginTop: 14 }}>
