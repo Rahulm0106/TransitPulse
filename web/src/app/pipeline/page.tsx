@@ -79,7 +79,6 @@ export default async function Pipeline() {
         <h2>Links</h2>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           <li><a href="https://github.com/Rahulm0106/TransitPulse" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></li>
-          <li><a href="https://youtu.be/X-sdYQ67tuA" target="_blank" rel="noopener noreferrer">Project walkthrough video</a></li>
           <li><a href="https://datastudio.google.com/reporting/d814ba1e-2f52-4040-a8bb-89980d1e5c1b" target="_blank" rel="noopener noreferrer">Business dashboard in Looker Studio</a></li>
         </ul>
       </section>
