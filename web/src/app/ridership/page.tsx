@@ -80,7 +80,8 @@ export default async function RidershipPage() {
           {[{ t: "Furthest from 2019", rows: slow }, { t: "Strongest recovery", rows: strong }].map((g) => (
             <div className="tp-card" key={g.t}>
               <h3>{g.t}</h3>
-              <table className="tp-table" style={{ marginTop: 10 }}>
+              <div className="tp-tablewrap" style={{ marginTop: 10 }}>
+              <table className="tp-table">
                 <thead><tr><th>Route</th><th>2019 weekday</th><th>Latest 12 months</th><th>Ratio</th></tr></thead>
                 <tbody>
                   {g.rows.map((r) => (
@@ -88,6 +89,7 @@ export default async function RidershipPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           ))}
         </div>
