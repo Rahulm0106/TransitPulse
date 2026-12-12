@@ -10,7 +10,7 @@ are surfaced through both an engineering-facing Grafana ops dashboard and a
 stakeholder-facing Looker Studio business dashboard. A small, honestly
 evaluated ML layer flags anomalous vehicle behavior.
 
-**[Watch the project walkthrough video](https://youtu.be/X-sdYQ67tuA)**
+**[Open the live app](https://transit-pulse-eta.vercel.app)** · **[Watch the project walkthrough video](https://youtu.be/X-sdYQ67tuA)**
 
 ![Service briefing: real CTA ridership recovery next to simulated fleet metrics](docs/img/briefing.png)
 

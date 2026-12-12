@@ -1,5 +1,17 @@
 # Lighthouse audit
 
+**Live site, 11 Dec 2026** (https://transit-pulse-eta.vercel.app, same mobile profile):
+
+| Page | Performance | Accessibility | Best practices | SEO | Largest paint | Blocking time |
+|---|---|---|---|---|---|---|
+| Briefing | 100 | 100 | 100 | 100 | 0.9 s | 40 ms |
+| Ridership | 100 | 100 | 100 | 100 | 0.9 s | 50 ms |
+| Training | 100 | 100 | 100 | 100 | 0.9 s | 30 ms |
+| **Live map** | **65** | 100 | 100 | 100 | 1.0 s | 10,410 ms |
+
+The map's blocking time is the same software-WebGL effect described below. The table that follows
+is the earlier run against a local production build.
+
 Run on 11 Dec 2026 against the production build (`npm run build && npm start`), using
 Lighthouse's default mobile profile (emulated Moto G-class phone, simulated slow 4G, 4x CPU
 slowdown) in headless Chrome. The desktop row uses the desktop preset.
