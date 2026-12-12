@@ -8,6 +8,7 @@ const groups = [
   { title: "Briefing", links: [{ href: "/", label: "Today's briefing" }] },
   { title: "Plan service", links: [{ href: "/ridership", label: "Ridership recovery" }, { href: "/routes", label: "Routes & fleet" }] },
   { title: "Run the fleet", links: [{ href: "/map", label: "Live map" }] },
+  { title: "Learn", links: [{ href: "/learn", label: "Training courses" }] },
   { title: "Trust the data", links: [{ href: "/anomalies", label: "Anomalies" }, { href: "/quality", label: "Data quality" }, { href: "/pipeline", label: "How it works" }] },
 ];
 
@@ -26,7 +27,7 @@ export default function Nav() {
             <ul>
               {g.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</Link>
+                  <Link href={l.href} aria-current={path === l.href || (l.href !== "/" && path.startsWith(l.href + "/")) ? "page" : undefined}>{l.label}</Link>
                 </li>
               ))}
             </ul>
