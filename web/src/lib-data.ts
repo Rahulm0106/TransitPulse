@@ -17,11 +17,14 @@ export type Meta = {
   flagged: number;
   delay_zones: number;
   model: { precision: number; recall: number; f1: number; contamination: number };
+  route_map?: Record<string, { route: string; name: string }>;
+  geometry_source?: string;
 };
 
 export type RoutesFile = {
   routes: {
     route_id: string;
+    name?: string;
     typical_speed_mph: number;
     avg_slowdown_pct: number;
     hourly: { hour: string; events: number; avg_speed_all: number | null; avg_speed_clean: number | null; slowdown_pct: number | null; flagged: number }[];

@@ -1,3 +1,4 @@
+import RouteBadge from "@/components/RouteBadge";
 import type { Metadata } from "next";
 import { readData, type Ridership } from "@/lib-data";
 import { BarChart, Card, HBars, LineChart } from "@/components/charts";
@@ -83,7 +84,7 @@ export default async function RidershipPage() {
                 <thead><tr><th>Route</th><th>2019 weekday</th><th>Latest 12 months</th><th>Ratio</th></tr></thead>
                 <tbody>
                   {g.rows.map((r) => (
-                    <tr key={r.route_id}><td><b>{r.route_id}</b></td><td>{k(r.weekday_2019)}</td><td>{k(r.weekday_latest_12m)}</td><td>{pct(r.recovery_ratio!)}</td></tr>
+                    <tr key={r.route_id}><td><RouteBadge id={r.route_id} /></td><td>{k(r.weekday_2019)}</td><td>{k(r.weekday_latest_12m)}</td><td>{pct(r.recovery_ratio!)}</td></tr>
                   ))}
                 </tbody>
               </table>

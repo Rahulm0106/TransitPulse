@@ -1,5 +1,6 @@
 "use client";
 
+import RouteBadge from "@/components/RouteBadge";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart, HBars } from "@/components/charts";
 import type { AnomaliesFile } from "@/lib-data";
@@ -96,7 +97,7 @@ export default function AnomalyExplorer() {
               {rows.slice(0, shown).map((a) => (
                 <tr key={`${a.bus_id}-${a.timestamp}`}>
                   <td style={{ fontWeight: 400, color: "var(--ink)", whiteSpace: "nowrap" }}>{a.timestamp.slice(0, 16).replace("T", " ")}</td>
-                  <td>{a.bus_id}</td><td>{a.route_id}</td>
+                  <td>{a.bus_id}</td><td><RouteBadge id={a.route_id} /></td>
                   <td className="num">{a.speed_mph === null ? "–" : `${Math.round(a.speed_mph)} mph`}</td>
                   <td className="num">{a.implied_speed_mph === null ? "–" : `${Math.round(a.implied_speed_mph).toLocaleString("en-US")} mph`}</td>
                   <td className="num">{a.anomaly_score.toFixed(3)}</td>

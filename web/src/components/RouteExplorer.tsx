@@ -20,7 +20,7 @@ export default function RouteExplorer({ routes }: { routes: RoutesFile["routes"]
         <div className="tp-field">
           <label htmlFor="route-pick">Route</label>
           <select id="route-pick" value={id} onChange={(e) => setId(e.target.value)}>
-            {routes.map((x) => <option key={x.route_id} value={x.route_id}>Route {x.route_id}</option>)}
+            {routes.map((x) => <option key={x.route_id} value={x.route_id}>{x.route_id}{x.name ? ` · ${x.name}` : ""}</option>)}
           </select>
         </div>
         <p className="tp-note" style={{ margin: 0 }}>Typical speed {r.typical_speed_mph.toFixed(1)} mph. Average hour runs {(r.avg_slowdown_pct * 100).toFixed(1)}% below it.</p>

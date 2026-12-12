@@ -49,7 +49,7 @@ export default async function QualityPage() {
           <p style={{ margin: 0 }}><span className="tp-pill good">{models.length} models built</span>{" "}<span className={`tp-pill ${passed === tests.length ? "good" : "bad"}`}>{passed} of {tests.length} tests passed</span></p>
           <details style={{ marginTop: 14 }}>
             <summary style={{ cursor: "pointer", color: "var(--accent)", fontWeight: 600 }}>Show all tests</summary>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: "0.82rem", color: "var(--muted)", fontFamily: "var(--font-geist-mono), monospace" }}>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: "0.82rem", color: "var(--muted)", fontFamily: "var(--font-mono), monospace" }}>
               {tests.map((t) => <li key={t.id}>{t.id}</li>)}
             </ul>
           </details>

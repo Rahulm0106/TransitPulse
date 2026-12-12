@@ -4,30 +4,36 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./Nav.module.css";
 
-const links = [
-  { href: "/", label: "Overview" },
-  { href: "/map", label: "Live map" },
-  { href: "/ridership", label: "Ridership" },
-  { href: "/routes", label: "Routes & fleet" },
-  { href: "/anomalies", label: "Anomalies" },
-  { href: "/quality", label: "Data quality" },
-  { href: "/pipeline", label: "How it works" },
+const groups = [
+  { title: "Briefing", links: [{ href: "/", label: "Today's briefing" }] },
+  { title: "Plan service", links: [{ href: "/ridership", label: "Ridership recovery" }, { href: "/routes", label: "Routes & fleet" }] },
+  { title: "Run the fleet", links: [{ href: "/map", label: "Live map" }] },
+  { title: "Trust the data", links: [{ href: "/anomalies", label: "Anomalies" }, { href: "/quality", label: "Data quality" }, { href: "/pipeline", label: "How it works" }] },
 ];
 
 export default function Nav() {
   const path = usePathname();
   return (
-    <header className={styles.bar}>
+    <aside className={styles.side}>
+      <Link href="/" className={styles.brand}>
+        <span className={styles.mark} aria-hidden="true">TP</span>
+        <span>TransitPulse<small>Service &amp; fleet analytics</small></span>
+      </Link>
       <nav className={styles.nav} aria-label="Main">
-        <Link href="/" className={styles.brand}>TransitPulse</Link>
-        <ul>
-          {links.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</Link>
-            </li>
-          ))}
-        </ul>
+        {groups.map((g) => (
+          <div key={g.title} className={styles.group}>
+            <p className={styles.title}>{g.title}</p>
+            <ul>
+              {g.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
-    </header>
+      <p className={styles.legend}><i className={styles.real} />Real CTA data<br /><i className={styles.sim} />Simulated fleet</p>
+    </aside>
   );
 }

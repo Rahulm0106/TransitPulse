@@ -20,6 +20,7 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 
 from quality.connection import get_connection_string
+from export.real_routes import realize
 from simulator.routes import build_routes
 
 SIZE_BUDGET_MB = 10
@@ -258,6 +259,11 @@ def main():
                   "contamination": anomalies["evaluation"]["chosen_contamination"]},
     }
     sizes["meta.json"] = write_json(args.out, "meta.json", meta)
+
+    # Draw the simulated fleet on real CTA routes (needs ridership.json to rank them).
+    if "ridership.json" in sizes:
+        realize(args.out)
+        sizes["cta_routes.geojson"] = os.path.getsize(os.path.join(args.out, "cta_routes.geojson"))
 
     total = sum(sizes.values()) / 1e6
     for name, size in sorted(sizes.items()):

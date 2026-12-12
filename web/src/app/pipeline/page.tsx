@@ -28,7 +28,7 @@ function Flow() {
         return (
           <g key={s}>
             <rect x={x} y={0} width={w} height={h} rx={8} fill={i === steps.length - 1 ? "var(--accent-t)" : "var(--surface)"} stroke={i === steps.length - 1 ? "var(--accent)" : "var(--line)"} strokeWidth={1.4} />
-            <text x={x + w / 2} y={b ? 28 : 37} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: "var(--navy)", fontFamily: "var(--font-geist-sans)" }}>{a}</text>
+            <text x={x + w / 2} y={b ? 28 : 37} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: "var(--navy)", fontFamily: "var(--font-body)" }}>{a}</text>
             {b && <text x={x + w / 2} y={46} textAnchor="middle" style={{ fontSize: 11 }}>{b}</text>}
             {i < steps.length - 1 && <line x1={x + w + 2} x2={x + w + gap - 3} y1={h / 2} y2={h / 2} stroke="var(--muted)" strokeWidth={1.4} markerEnd="url(#arr)" />}
           </g>

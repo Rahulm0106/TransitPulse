@@ -12,13 +12,13 @@ type Replay = {
   t: number[]; bus: number[]; route: number[]; lat: number[]; lon: number[]; speed: number[]; flagged: number[];
 };
 type Zone = { type: "Feature"; geometry: unknown; properties: { route_id: string; band: string; start: string; end: string; speed: number; zone_id: string } };
-type Routes = { routes: { route_id: string; polyline: [number, number][] }[] };
+type Routes = { routes: { route_id: string; name?: string; polyline: [number, number][] }[] };
 type Track = { t: Float64Array; lat: Float64Array; lon: Float64Array; speed: Float64Array; route: string };
 type Flag = { t: number; lat: number; lon: number; bus: string; route: string };
 type BusPoint = { position: [number, number]; speed: number; bus: string; route: string };
 
 const BAND: Record<string, [number, number, number, number]> = {
-  red: [180, 35, 24, 220], yellow: [217, 119, 6, 220], green: [6, 118, 71, 190],
+  red: [179, 38, 30, 235], yellow: [255, 180, 0, 235], green: [31, 122, 77, 200],
 };
 const SPEEDS = [{ label: "5 min per second", v: 300 }, { label: "15 min per second", v: 900 }, { label: "30 min per second", v: 1800 }];
 const FLASH_SECONDS = 900;
@@ -32,8 +32,8 @@ function upperBound(arr: Float64Array, x: number) {
 }
 function speedColor(s: number): [number, number, number, number] {
   if (s < 10) return [180, 35, 24, 245];
-  if (s < 17) return [217, 119, 6, 245];
-  return [31, 78, 140, 245];
+  if (s < 17) return [232, 150, 0, 245];
+  return [29, 111, 165, 245];
 }
 function fmtTime(startMs: number, t: number) {
   const d = new Date(startMs + t * 1000);
@@ -44,6 +44,7 @@ export default function LiveMap() {
   const [replay, setReplay] = useState<Replay | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [routes, setRoutes] = useState<Routes["routes"]>([]);
+  const [lines, setLines] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [playing, setPlaying] = useState(true);
@@ -69,12 +70,13 @@ export default function LiveMap() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [r, z, rt] = await Promise.all([
+        const [r, z, rt, ln] = await Promise.all([
           fetch("/data/replay.json").then((x) => x.json()),
           fetch("/data/zones.geojson").then((x) => x.json()),
           fetch("/data/routes.json").then((x) => x.json()),
+          fetch("/data/cta_routes.geojson").then((x) => (x.ok ? x.json() : null)).catch(() => null),
         ]);
-        setReplay(r); setZones(z.features); setRoutes(rt.routes);
+        setReplay(r); setZones(z.features); setRoutes(rt.routes); setLines(ln);
       } catch {
         setError("The data files could not be loaded.");
       }
@@ -121,7 +123,7 @@ export default function LiveMap() {
       layers: [],
       getTooltip: ({ object }: { object?: unknown }) => {
         const o = object as Partial<BusPoint> | undefined;
-        return o && o.bus ? { text: `${o.bus} · route ${o.route} · ${Math.round(o.speed ?? 0)} mph` } : null;
+        return o && o.bus ? { text: `${o.bus} (simulated) · route ${o.route} · ${Math.round(o.speed ?? 0)} mph` } : null;
       },
     });
     map.addControl(ov as unknown as maplibregl.IControl);
@@ -182,9 +184,13 @@ export default function LiveMap() {
 
     ov.setProps({
       layers: [
+        new GeoJsonLayer({
+          id: "cta-lines", data: (lines ? { ...(lines as object), features: (lines as { features: { properties: { route: string } }[] }).features.filter((f) => rt === "all" || f.properties.route === rt) } : []) as never,
+          stroked: true, filled: false, getLineColor: [23, 25, 28, selIdx >= 0 ? 150 : 110], getLineWidth: 2, lineWidthUnits: "pixels",
+        }),
         new PathLayer({
           id: "routes", data: routes.filter((r) => rt === "all" || r.route_id === rt),
-          getPath: (d: { polyline: [number, number][] }) => d.polyline, getColor: [90, 105, 125, selIdx >= 0 ? 170 : 130], getWidth: selIdx >= 0 ? 3 : 2, widthUnits: "pixels",
+          getPath: (d: { polyline: [number, number][] }) => d.polyline, getColor: [23, 25, 28, selIdx >= 0 ? 200 : 150], getWidth: selIdx >= 0 ? 4 : 3, widthUnits: "pixels",
         }),
         new GeoJsonLayer({
           id: "zones", data: sz ? (zoneCache.current.data as never) : [], stroked: true, filled: false,
@@ -192,7 +198,7 @@ export default function LiveMap() {
         }),
         new PathLayer<{ path: [number, number][] }>({
           id: "trail", data: trail.length > 1 ? [{ path: trail }] : [], getPath: (d) => d.path,
-          getColor: [31, 78, 140, 235], getWidth: 4, widthUnits: "pixels", capRounded: true, jointRounded: true,
+          getColor: [29, 111, 165, 240], getWidth: 4, widthUnits: "pixels", capRounded: true, jointRounded: true,
         }),
         new ScatterplotLayer<Flag>({
           id: "flags", data: recent, getPosition: (d) => [d.lon, d.lat], stroked: true, filled: false,
@@ -205,7 +211,7 @@ export default function LiveMap() {
         }),
       ],
     });
-  }, [prepared, routes, replay]);
+  }, [prepared, routes, replay, lines]);
 
   // animation loop
   useEffect(() => {
@@ -246,11 +252,12 @@ export default function LiveMap() {
         <div ref={box} className={styles.map} />
         {!prepared && <div className={styles.loading}>Loading 40 hours of fleet data…</div>}
         <div className={styles.legend} aria-hidden="true">
-          <span><i style={{ background: "rgb(31,78,140)" }} />17+ mph</span>
-          <span><i style={{ background: "rgb(217,119,6)" }} />10–17 mph</span>
+          <span><i style={{ background: "rgb(29,111,165)" }} />17+ mph</span>
+          <span><i style={{ background: "rgb(232,150,0)" }} />10–17 mph</span>
           <span><i style={{ background: "rgb(180,35,24)" }} />under 10 mph</span>
           <span><i className={styles.ring} />flagged event</span>
         </div>
+        <div className={styles.badge} aria-hidden="true">Real CTA routes · simulated buses</div>
       </div>
 
       <div className={styles.controls}>
@@ -271,7 +278,7 @@ export default function LiveMap() {
           <label htmlFor="route">Route</label>
           <select id="route" value={route} onChange={(e) => { setRoute(e.target.value); setBusSel("all"); }}>
             <option value="all">All routes</option>
-            {routes.map((r) => <option key={r.route_id} value={r.route_id}>{r.route_id}</option>)}
+            {routes.map((r) => <option key={r.route_id} value={r.route_id}>{r.route_id}{r.name ? ` · ${r.name}` : ""}</option>)}
           </select>
         </div>
         <div className={styles.field}>
