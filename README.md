@@ -211,9 +211,6 @@ methodology, honest caveats, and how to reproduce them.
   original sample and is a worked example of the method. See
   [`docs/case_study_business_question.md`](docs/case_study_business_question.md).
 
-**Live stakeholder dashboard (Looker Studio):**
-[View the TransitPulse dashboard](https://datastudio.google.com/reporting/d814ba1e-2f52-4040-a8bb-89980d1e5c1b)
-
 ## License
 
 [MIT](LICENSE)
