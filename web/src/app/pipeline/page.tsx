@@ -17,29 +17,14 @@ const stack = [
   ["Dashboards", "Grafana, Looker Studio, this site", "Operations, business and public views of the same data."],
 ];
 
-function Flow() {
-  const steps = ["Simulator", "Ingestion\n+ quarantine", "Warehouse\nPostGIS", "dbt\nmodels", "Checks\n+ ML", "This site\n+ dashboards"];
-  const w = 150, gap = 22, h = 64;
-  return (
-    <svg className="tp-chart" viewBox={`0 0 ${steps.length * (w + gap) - gap} ${h + 44}`} role="img" aria-label="Data flows from the simulator through ingestion, the warehouse, dbt models and quality checks to this site and the dashboards. Airflow orchestrates every step.">
-      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)" /></marker></defs>
-      {steps.map((s, i) => {
-        const x = i * (w + gap);
-        const [a, b] = s.split("\n");
-        return (
-          <g key={s}>
-            <rect x={x} y={0} width={w} height={h} rx={8} fill={i === steps.length - 1 ? "var(--accent-t)" : "var(--surface)"} stroke={i === steps.length - 1 ? "var(--accent)" : "var(--line)"} strokeWidth={1.4} />
-            <text x={x + w / 2} y={b ? 28 : 37} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: "var(--navy)", fontFamily: "var(--font-body)" }}>{a}</text>
-            {b && <text x={x + w / 2} y={46} textAnchor="middle" style={{ fontSize: 11 }}>{b}</text>}
-            {i < steps.length - 1 && <line x1={x + w + 2} x2={x + w + gap - 3} y1={h / 2} y2={h / 2} stroke="var(--muted)" strokeWidth={1.4} markerEnd="url(#arr)" />}
-          </g>
-        );
-      })}
-      <line x1={0} x2={steps.length * (w + gap) - gap} y1={h + 20} y2={h + 20} stroke="var(--line)" strokeDasharray="4 4" />
-      <text x={0} y={h + 38}>Apache Airflow runs every step in order and stops when a gate fails.</text>
-    </svg>
-  );
-}
+const diagrams = [
+  { id: "system", title: "The whole system", ratio: "660 / 322",
+    why: "Readings are validated, loaded into one warehouse, then modelled, checked and analysed there. The public site reads a frozen export, so there is no database or server to keep running." },
+  { id: "batch", title: "What happens to one batch", ratio: "660 / 269",
+    why: "A bad record is set aside with its reason and the rest carry on. A failed test stops the run. Too many rejects raise an alert, because that usually means something upstream broke." },
+  { id: "real-vs-simulated", title: "What is real and what is simulated", ratio: "660 / 325",
+    why: "Agencies publish ridership and route paths but not vehicle telemetry, so the buses are simulated and drawn on real routes. A pilot would swap in the agency's own feeds." },
+];
 
 export default async function Pipeline() {
   const a = await readData<AnomaliesFile>("anomalies.json");
@@ -52,7 +37,16 @@ export default async function Pipeline() {
         <p className="tp-lede">An end-to-end data platform: from raw readings to governed, tested tables to the pages on this site.</p>
       </header>
 
-      <section className="tp-section"><h2>Data flow</h2><div className="tp-card"><Flow /></div></section>
+      {diagrams.map((g) => (
+        <section className="tp-section" key={g.id}>
+          <h2>{g.title}</h2>
+          <p style={{ maxWidth: "68ch" }}>{g.why}</p>
+          <iframe className="tp-diagram" title={`${g.title} diagram`} src={`/diagrams/${g.id}.html?embed=1&theme=light`} loading="lazy" style={{ aspectRatio: g.ratio }} />
+          <p className="tp-note">
+            <a href={`/diagrams/${g.id}.html`} target="_blank" rel="noopener noreferrer">Open full screen</a> to trace a route through it, search for a part and zoom.
+          </p>
+        </section>
+      ))}
 
       <section className="tp-section">
         <h2>Tools and why they are here</h2>
@@ -78,7 +72,7 @@ export default async function Pipeline() {
             </p>
           </div>
         </div>
-        <p className="tp-note">All data is synthetic. The simulator has no rush-hour pattern, so route differences are small by design.</p>
+        <p className="tp-note">These results are on simulated vehicle data; ridership and routes are real CTA data. The simulator has no rush-hour pattern, so route differences are small by design.</p>
       </section>
 
       <section className="tp-section">
