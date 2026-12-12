@@ -26,7 +26,7 @@ import numpy as np
 import requests
 import shapely
 from shapely.geometry import LineString, MultiLineString, shape
-from shapely.ops import linemerge
+from shapely.ops import linemerge, substring
 
 from simulator.routes import build_routes
 
@@ -36,6 +36,7 @@ GEOMETRY_SOURCE = "City of Chicago Data Portal, CTA - Bus Routes (dataset 6uva-a
 N_ROUTES = 10
 PINNED_ROUTES = ["3"]  # always include King Drive; it replaces the lowest-ranked pick
 SIMPLIFY_DEG = 0.00008  # about 9 m
+MIN_LOOP_M = 300  # ignore tiny turnaround loops
 KX = math.cos(math.radians(41.88))  # shrinks longitude so distances are roughly metric
 
 
@@ -74,9 +75,12 @@ def longest_path(geometry):
     """
     key = lambda c: (round(c[0], 5), round(c[1], 5))
     edges = {}  # (a, b) -> shortest piece joining them
+    loops = {}  # node -> longest loop that starts and ends there (a downtown turnaround, say)
     for piece in _raw_lines(geometry):
         a, b = key(piece.coords[0]), key(piece.coords[-1])
         if a == b:
+            if piece.length * 111320 > MIN_LOOP_M and piece.length > loops.get(a, piece).length - 1e-12:
+                loops[a] = piece
             continue
         for u, v, line in ((a, b, piece), (b, a, LineString(list(piece.coords)[::-1]))):
             if (u, v) not in edges or line.length < edges[(u, v)].length:
@@ -111,6 +115,13 @@ def longest_path(geometry):
     for u, v in zip(path, path[1:]):
         seg = list(edges[(u, v)].coords)
         coords.extend(seg if not coords else seg[1:])
+    # A loop at either terminal is a turnaround: carry the route half-way round it.
+    if far in loops:
+        half = list(substring(loops[far], 0, loops[far].length / 2).coords)
+        coords = half[::-1] + coords[1:]
+    if end in loops:
+        half = list(substring(loops[end], 0, loops[end].length / 2).coords)
+        coords = coords + half[1:]
     return LineString(coords).simplify(SIMPLIFY_DEG, preserve_topology=False)
 
 

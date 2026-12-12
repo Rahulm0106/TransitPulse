@@ -40,7 +40,7 @@ def test_longest_path_chains_every_piece_into_one_route():
     geom = {"type": "MultiLineString", "coordinates": [a, a, b, b, c, c, [[0, 3], [0.1, 3.1], [0, 3]]]}
     path = longest_path(geom)
     ys = [y for _, y in path.coords]
-    assert {min(ys), max(ys)} == {0, 3}  # runs the whole way, not just the longest stretch
+    assert min(ys) == 0 and max(ys) >= 3  # runs the whole way, not just the longest stretch
 
 
 def test_remap_keeps_progress_around_the_loop():
@@ -52,3 +52,12 @@ def test_remap_keeps_progress_around_the_loop():
     assert abs(lons[0] - -87.70) < 0.01  # start of the loop -> start of the route
     assert abs(lons[1] - -87.60) < 0.02  # far point -> far end of the route
     assert np.allclose(lats, 41.80)  # always on the real line
+
+
+def test_a_terminal_loop_extends_the_route_half_way_round():
+    # A straight run with a closed turnaround loop at its far end, as CTA draws routes that loop downtown.
+    run = [[0, 0], [0, 1], [0, 2]]
+    loop = [[0, 2], [0.01, 2.5], [0, 3], [-0.01, 2.5], [0, 2]]
+    path = longest_path({"type": "MultiLineString", "coordinates": [run, loop]})
+    ys = [y for _, y in path.coords]
+    assert min(ys) == 0 and max(ys) >= 2.9  # reaches the far side of the loop, not just the junction

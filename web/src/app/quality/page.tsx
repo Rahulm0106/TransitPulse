@@ -30,7 +30,7 @@ export default async function QualityPage() {
       </header>
 
       <section className="tp-tiles" aria-label="Pipeline health">
-        <div className="tp-tile good"><b>{s.pipeline_freshness_minutes?.toFixed(1) ?? "–"} min</b><span>since the newest data was loaded</span></div>
+        <div className="tp-tile good"><b>{s.pipeline_freshness_minutes?.toFixed(1) ?? "–"} min</b><span>data age when this snapshot was taken (the site itself is a frozen snapshot)</span></div>
         <div className="tp-tile"><b>{s.raw_row_count.toLocaleString("en-US")}</b><span>readings in the warehouse</span></div>
         <div className={`tp-tile ${rejectedPct > 5 ? "bad" : "good"}`}><b>{rejectedPct.toFixed(1)}%</b><span>rejected on arrival ({s.glue_quarantine_count} records). The alert threshold is 5%.</span></div>
         <div className={`tp-tile ${checksOk ? "good" : "bad"}`}><b>{checksOk ? "Passed" : "Failed"}</b><span>Great Expectations checks ({s.ge_validation_failure_count ?? 0} failures)</span></div>
