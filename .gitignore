@@ -45,6 +45,8 @@ ingestion/state/
 !dashboards/**/*.json
 !dashboards/**/*.csv
 !ingestion/**/*.json
+!web/**/*.json
+!web/**/*.geojson
 
 # Jupyter
 .ipynb_checkpoints/
@@ -58,3 +60,8 @@ ingestion/state/
 docker/postgres/data/
 docker/dbt_venv/
 docker/ge_venv/
+
+# Tooling-generated agent files
+AGENTS.md
+CLAUDE.md
+.claude/

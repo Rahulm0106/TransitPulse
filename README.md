@@ -12,6 +12,14 @@ evaluated ML layer flags anomalous vehicle behavior.
 
 **[Watch the project walkthrough video](https://youtu.be/X-sdYQ67tuA)**
 
+![Service briefing: real CTA ridership recovery next to simulated fleet metrics](docs/img/briefing.png)
+
+It is built for the people who run a bus network: service planners deciding where
+to cut or add trips, controllers watching for slow stretches, maintenance teams
+chasing unreliable sensors, and data leads who need to trust the numbers. Real
+CTA ridership, route numbers and route lines sit beside a simulated fleet, so every
+check, flag and rejected record can be shown working end to end.
+
 ## Architecture
 
 ```mermaid
@@ -60,6 +68,8 @@ Component-by-component breakdown and design rationale: [`docs/architecture.md`](
 ```
 transitpulse/
   simulator/     # telemetry data generator
+  export/         # warehouse -> static snapshot for the web app, plus the real-route step
+  web/             # Next.js site (reads the snapshot; no database)
   ingestion/      # AWS Glue job scripts + Airflow DAGs
   dbt_project/     # dbt models
   quality/          # Great Expectations suite
@@ -69,6 +79,70 @@ transitpulse/
   docker/                # docker-compose support files (postgres init, etc.)
   docs/                    # architecture diagram, README assets, case studies
   tests/
+```
+
+## Real data: CTA bus ridership
+
+Besides the simulated fleet, the pipeline ingests **1.1M rows of real CTA bus ridership**
+(daily boardings per route, 2001 to 2026) from the City of Chicago open data portal.
+
+```bash
+python -m ingestion.ridership           # download, validate, quarantine, load (about 5 minutes)
+cd dbt_project && dbt build --profiles-dir .
+python -m export.export_snapshot --out web/public/data
+```
+
+- Pages are fetched with retries, each row is validated (dates, day types, no negative rides) and rejects are quarantined.
+- Loading is an idempotent upsert on route and date.
+- dbt builds monthly, yearly and per-route recovery tables. Tests include a reconciliation that monthly totals equal the daily data.
+- Findings (see the Ridership page): 2025 ridership is about 84% of 2019. Like for like across the 122 routes that ran in both periods, weekdays are at 82% of 2019, Saturdays at 96% and Sundays at 102%.
+- The raw dataset is not committed. Data provided by the Chicago Transit Authority; this project is not affiliated with or endorsed by CTA.
+
+## Web app
+
+A public site built on the pipeline results. It is organised by job:
+
+| Section | For | Shows |
+|---|---|---|
+| Today's briefing | everyone | headline finding and a route scorecard that joins real ridership recovery with simulated fleet metrics |
+| Ridership recovery, Routes & fleet | planners, maintenance | real CTA recovery by route and day type; speed, slowdown and sensor health by route |
+| Live map | controllers | 50 simulated buses replayed on real CTA routes; slow stretches and flagged events appear as they happen |
+| Anomalies, Data quality, How it works | data leads | detector accuracy and its misses, rejected records, every automated check, the architecture |
+
+![Live map: simulated buses on real CTA routes](docs/img/live-map.jpg)
+
+### What is real and what is simulated
+
+| Real (City of Chicago open data) | Simulated |
+|---|---|
+| Ridership by route and day, 2001 to 2026 | Bus positions, speeds and sensor readings |
+| Route numbers, street names and route lines | Anomalies and the faults injected to test the detector |
+
+The simulator drives buses around ten generated loops. At export time each loop is paired
+with a real CTA route (the nine busiest by 2019 weekday riders, plus route 3 King Drive),
+and a bus that is a given fraction of the way round its loop is drawn the same fraction of
+the way along the real route. Every simulated number is unchanged; only the drawing moves.
+The code is in [`export/real_routes.py`](export/real_routes.py). Vehicle numbers stay
+simulated because agencies do not publish bus sensor data.
+
+```bash
+# 1. run the pipeline (see below), then export a snapshot (also places buses on real routes)
+python -m export.export_snapshot --out web/public/data
+
+# 2. run the site
+cd web && npm install && npm run dev      # http://localhost:3000
+```
+
+The snapshot is about 3 MB of JSON, so the site needs no database. Mobile and accessibility
+results are in [`docs/lighthouse.md`](docs/lighthouse.md).
+
+<img src="docs/img/mobile-briefing.jpg" alt="Mobile view of the service briefing" width="240">
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest        # simulator, ingestion validation and export helpers; no database needed
 ```
 
 ## Running Locally
@@ -125,13 +199,15 @@ methodology, honest caveats, and how to reproduce them.
   down to 0.25 for stale timestamps) — see
   [`docs/ml_evaluation.md`](docs/ml_evaluation.md) for why.
 - **The bonus delay predictor honestly loses to its baseline** (GBM MAE
-  0.0660 vs. naive historical-average MAE 0.0610) — reported as-is rather than
+  0.0649 vs. naive historical-average MAE 0.0619) — reported as-is rather than
   massaged into a win, with the overfitting cause diagnosed in
   [`docs/ml_evaluation.md`](docs/ml_evaluation.md).
-- **Business-facing finding:** route R04 shows a 61.7% delay rate (flagged
-  for a data-volume caveat) with R03 (42.8%) and R01 (41.7%) as the next
-  priorities — and vehicle sensor health data lets you tell whether the fix
-  is mechanical or a scheduling change. See
+- **Business-facing case study:** on the small July 2026 sample, route R04 showed
+  a 61.7% delay score (flagged for a data-volume caveat), with R03 (42.8%) and
+  R01 (41.7%) as the next priorities. On the larger 40K-event run behind the web
+  app, routes are nearly identical (2.1–3.0% below their own typical speed)
+  because the simulator has no rush-hour pattern. The case study keeps its
+  original sample and is a worked example of the method. See
   [`docs/case_study_business_question.md`](docs/case_study_business_question.md).
 
 **Live stakeholder dashboard (Looker Studio):**
